@@ -58,7 +58,15 @@ describe('step writer integration', () => {
     const f = fixture();
     const parent = f.records()[0];
     expect(await f.writer.editStep(parent, parent.steps[0], { done: true })).toBe(true);
-    expect(f.bytes.get('P.md')).toBe(source.replace('  - [ ] First step', '  - [x] First step'));
+    expect(f.bytes.get('P.md')).toBe(source.replace('  - [ ] First step\r\n  - [x] Second step <!-- mt id=legacy01 -->', '  - [x] Second step <!-- mt id=legacy01 -->\r\n  - [x] First step'));
+  });
+
+  it('reorders steps atomically, keeping capsules and CRLF', async () => {
+    const f = fixture(source.replace('  - [x] Second step', '  - [ ] Second step'));
+    const parent = f.records()[0];
+    expect(await f.writer.moveStep(parent, parent.steps[1], 0)).toBe(true);
+    expect(f.bytes.get('P.md')).toContain('    Parent note\r\n  - [ ] Second step <!-- mt id=legacy01 -->\r\n  - [ ] First step\r\n- [ ] Sibling');
+    expect(await f.writer.moveStep(parent, parent.steps[1], 0)).toBe(false); // stale line
   });
 
   it('refuses dates, priority, adoption, status and direct moves on steps', async () => {
@@ -122,7 +130,7 @@ describe('step writer integration', () => {
       ? source.replace('[ ] Parent', '[x] Parent')
       : source.replace('## Backlog', '## Done');
     const f = fixture(initial);
-    await f.writer.applyHeal(f.file, [{ id: 'parent01', action, toStatus: 'DONE' }]);
+    await f.writer.applyHeal(f.file, [{ id: 'parent01', line: 1, text: 'Parent', action, toStatus: 'DONE' }]);
     const parent = f.records().find((r) => r.id === 'parent01')!;
     expect(parent.glyph).toBe('x');
     expect(parent.section).toBe('DONE');

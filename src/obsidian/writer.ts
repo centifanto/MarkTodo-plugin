@@ -21,7 +21,7 @@ import { setTitle as coreSetTitle } from "../core/title";
 import { serializeTodoLine } from "../core/serialize";
 import { parseTodoLine } from "../core/parse";
 import { generateId } from "../core/id";
-import { itemEndOf, setNoteBlock, parentLineOf, rootTodoBlock, todoHierarchy, editStepBlock, completeStepsOf } from "../core/span";
+import { itemEndOf, setNoteBlock, parentLineOf, rootTodoBlock, todoHierarchy, editStepBlock, moveStepBlock, completeStepsOf } from "../core/span";
 import { type MarkTodoSettings } from "./settings";
 import {
   findTodoLine,
@@ -424,6 +424,30 @@ export class Writer {
       const result = out.join(eol);
       const after = managedIds(result);
       if ([...managedIds(data)].some((id) => !removed.has(id) && !after.has(id))) return data;
+      ok = true;
+      this.remember(file.path, result);
+      return result;
+    });
+    return ok;
+  }
+
+  /**
+   * Reorder a step among its siblings. `toIndex` counts siblings with the step
+   * removed; checked steps are kept below open ones whatever index is asked.
+   */
+  async moveStep(parent: TodoRecord, step: TodoStep, toIndex: number): Promise<boolean> {
+    const file = this.fileFor(parent);
+    if (!file) return false;
+    let ok = false;
+    await this.app.vault.process(file, (data) => {
+      const { lines, eol } = splitEol(data);
+      const idx = findTodoLine(lines, parent);
+      if (idx < 0 || parentLineOf(lines, idx) !== null) return data;
+      const out = moveStepBlock(lines, idx, step, toIndex);
+      if (!out) return data;
+      const result = out.join(eol);
+      const after = managedIds(result);
+      if ([...managedIds(data)].some((id) => !after.has(id))) return data;
       ok = true;
       this.remember(file.path, result);
       return result;

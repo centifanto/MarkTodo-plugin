@@ -2108,7 +2108,7 @@ body {
 }
 .marktodo-steps-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   margin: 4px 0;
@@ -2121,6 +2121,35 @@ body {
 }
 .marktodo-steps-row input[type="text"]:focus {
   border-color: var(--background-modifier-border-focus);
+}
+/* Grip to drag a step; arrow keys move it when focused. */
+.marktodo-step-handle {
+  display: flex;
+  align-items: center;
+  color: var(--text-faint);
+  cursor: grab;
+  touch-action: none;
+  border-radius: var(--radius-s);
+}
+.marktodo-step-handle:hover,
+.marktodo-step-handle:focus-visible {
+  color: var(--text-muted);
+}
+.marktodo-step-handle svg {
+  width: var(--icon-s);
+  height: var(--icon-s);
+}
+.marktodo-steps-row.is-dragging {
+  opacity: 0.5;
+}
+.marktodo-steps-row.is-dragging .marktodo-step-handle {
+  cursor: grabbing;
+}
+.marktodo-steps-row.is-drop-before {
+  box-shadow: 0 -2px 0 var(--interactive-accent);
+}
+.marktodo-steps-row.is-drop-after {
+  box-shadow: 0 2px 0 var(--interactive-accent);
 }
 .marktodo-steps-row input.is-done {
   color: var(--text-muted);

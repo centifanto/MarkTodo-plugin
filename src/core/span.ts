@@ -162,6 +162,85 @@ export function rootTodoBlock(block: readonly string[]): string[] {
   return block.map((line) => line.startsWith(prefix) ? line.slice(prefix.length) : line);
 }
 
+/** One step and the lines it owns: [start, end). */
+interface StepBlock { start: number; end: number; done: boolean }
+
+const isChecked = (line: string): boolean => parseTodoLine(line)?.glyph === "x";
+
+/**
+ * The step at `stepLine` and its siblings (the other steps under the same
+ * immediate parent), as contiguous blocks. `null` when anything other than
+ * those blocks sits between the first and last sibling: such a stray line has
+ * no owner to travel with, so reordering around it is refused.
+ */
+function siblingStepBlocks(lines: readonly string[], stepLine: number): { blocks: StepBlock[]; at: number } | null {
+  const hierarchy = todoHierarchy(lines);
+  const owner = hierarchy.get(stepLine)?.parentLine;
+  if (owner == null) return null;
+  const blocks: StepBlock[] = [];
+  for (const [line, h] of hierarchy) {
+    if (h.parentLine !== owner) continue;
+    const start = line;
+    if (blocks.length && blocks[blocks.length - 1].end !== start) return null;
+    blocks.push({ start, end: itemEndOf(lines, start), done: isChecked(lines[start]) });
+  }
+  const at = blocks.findIndex((b) => b.start === stepLine);
+  return at < 0 ? null : { blocks, at };
+}
+
+/** Rewrite the sibling run in `order`, leaving every line outside it alone. */
+function arrange(lines: readonly string[], blocks: StepBlock[], order: StepBlock[]): string[] {
+  return [
+    ...lines.slice(0, blocks[0].start),
+    ...order.flatMap((b) => lines.slice(b.start, b.end)),
+    ...lines.slice(blocks[blocks.length - 1].end),
+  ];
+}
+
+/**
+ * Move the step at `stepLine` to `toIndex` among its siblings (an index into the
+ * list with the step removed), clamped so open steps stay above checked ones.
+ */
+function placeStep(lines: readonly string[], stepLine: number, toIndex: number): string[] {
+  const found = siblingStepBlocks(lines, stepLine);
+  if (!found) return [...lines];
+  const { blocks, at } = found;
+  const moving = blocks[at];
+  const rest = blocks.filter((_, i) => i !== at);
+  const open = rest.filter((b) => !b.done).length;
+  const [lo, hi] = moving.done ? [open, rest.length] : [0, open];
+  const index = Math.min(Math.max(toIndex, lo), hi);
+  return arrange(lines, blocks, [...rest.slice(0, index), moving, ...rest.slice(index)]);
+}
+
+/**
+ * Keep a just-toggled step in its place in the order: a checked step goes to
+ * the bottom of its siblings, a reopened one to the end of the open steps.
+ */
+function settleStep(lines: readonly string[], stepLine: number): string[] {
+  // The end of its group either way: the bottom when checked, the last open slot when not.
+  return placeStep(lines, stepLine, Infinity);
+}
+
+/**
+ * Reorder an existing step among its siblings. `toIndex` counts siblings with
+ * the step itself removed; it is clamped so checked steps stay at the bottom.
+ * `null` on a stale step or when nothing would change.
+ */
+export function moveStepBlock(
+  lines: readonly string[],
+  parent: number,
+  step: { line: number; text: string; done: boolean },
+  toIndex: number,
+): string[] | null {
+  const end = itemEndOf(lines, parent);
+  const current = parseTodoLine(lines[step.line] ?? "");
+  if (step.line <= parent || step.line >= end || !current ||
+      current.displayText !== step.text || (current.glyph === "x") !== step.done) return null;
+  const out = placeStep(lines, step.line, toIndex);
+  return out.join("\n") === lines.join("\n") ? null : out;
+}
+
 /** Edit only an existing step inside the supplied parent’s current item span. */
 export function editStepBlock(
   lines: readonly string[],
@@ -178,6 +257,8 @@ export function editStepBlock(
     out.splice(step.line, itemEndOf(lines, step.line) - step.line);
   } else if ("done" in edit) {
     out[step.line] = lines[step.line].replace(/^(\s*[-*+] \[).(\])/, `$1${edit.done ? "x" : " "}$2`);
+    const settled = settleStep(out, step.line);
+    return settled.join("\n") === lines.join("\n") ? null : settled;
   } else {
     const text = edit.text.trim();
     if (!text || /[\r\n]|<!--/.test(text)) return null;

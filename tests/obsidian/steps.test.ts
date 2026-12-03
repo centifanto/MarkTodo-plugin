@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { indexFileTodos } from "../../src/obsidian/indexLogic";
-import { editStepBlock, todoHierarchy, completeStepsOf } from "../../src/core/span";
+import { editStepBlock, moveStepBlock, todoHierarchy, completeStepsOf } from "../../src/core/span";
 import { filterTodos } from "../../src/core/query";
 import { buildColumns, buildStatusSections } from "../../src/obsidian/viewData";
 import { searchTodos } from "../../src/ui/dashboardNav";
@@ -73,12 +73,46 @@ describe("plain steps", () => {
     expect(searchTodos(records(), "@high").map((r) => r.line)).toEqual([1, 3]);
   });
 
-  it("toggles only the checkbox byte, preserving all existing text and capsules", () => {
+  it("toggles only the checkbox byte and moves the checked step (with its children) to the bottom", () => {
     const step = records()[0].steps[0];
     const out = editStepBlock(lines, 1, step, { done: true })!;
-    expect(out[3]).toBe(lines[3].replace("[ ]", "[x]"));
-    expect(out.filter((_, i) => i !== 3)).toEqual(lines.filter((_, i) => i !== 3));
+    expect(out).toEqual([...lines.slice(0, 3), lines[4], lines[5], lines[3].replace("[ ]", "[x]"), lines[6]]);
     expect(out.join("\n")).not.toContain("done @");
+  });
+
+  it("reopening a step moves it to the end of the open steps", () => {
+    const src = ["- [ ] P", "    - [ ] A", "    - [ ] B", "    - [x] C", "    - [x] D"];
+    const recs = indexFileTodos("P.md", src.join("\n"), { projectName: "P" });
+    const out = editStepBlock(src, 0, recs[0].steps[3], { done: false })!;
+    expect(out).toEqual(["- [ ] P", "    - [ ] A", "    - [ ] B", "    - [ ] D", "    - [x] C"]);
+  });
+
+  it("toggles in place when a stray line sits between sibling steps", () => {
+    const src = ["- [ ] P", "    - [ ] A", "    loose text", "    - [ ] B"];
+    const recs = indexFileTodos("P.md", src.join("\n"), { projectName: "P" });
+    expect(editStepBlock(src, 0, recs[0].steps[0], { done: true })).toEqual(["- [ ] P", "    - [x] A", "    loose text", "    - [ ] B"]);
+    expect(moveStepBlock(src, 0, recs[0].steps[0], 1)).toBeNull();
+  });
+
+  it("reorders a step among its siblings, carrying nested content and capsules", () => {
+    const src = ["## Doing", "- [ ] P <!-- mt id=parent01 -->", "    note", "    - [ ] A", "        - [ ] A1", "    - [ ] B <!-- mt id=legacy01 -->", "    - [ ] C", "    - [x] D", "- [ ] Q"];
+    const recs = indexFileTodos("P.md", src.join("\n"), { projectName: "P" });
+    const [a] = recs[0].steps;
+    expect(moveStepBlock(src, 1, a, 2)).toEqual(["## Doing", src[1], "    note", "    - [ ] B <!-- mt id=legacy01 -->", "    - [ ] C", "    - [ ] A", "        - [ ] A1", "    - [x] D", "- [ ] Q"]);
+    // Open steps cannot sink below checked ones, nor checked ones rise above.
+    expect(moveStepBlock(src, 1, a, 99)).toEqual(moveStepBlock(src, 1, a, 2));
+    const d = recs[0].steps.find((s) => s.text === "D")!;
+    expect(moveStepBlock(src, 1, d, 0)).toBeNull();
+    // Nested steps move only among their own siblings.
+    expect(moveStepBlock(src, 1, recs[0].steps[1], 0)).toBeNull();
+    const c = recs[0].steps.find((s) => s.text === "C")!;
+    expect(moveStepBlock(src, 1, c, 0)![3]).toBe("    - [ ] C");
+  });
+
+  it("refuses stale or foreign reorders", () => {
+    const step = records()[0].steps[0];
+    expect(moveStepBlock(lines, 1, { ...step, text: "changed" }, 1)).toBeNull();
+    expect(moveStepBlock(lines, 6, step, 1)).toBeNull();
   });
 
   it("renames plain step text without normalizing tokens and keeps legacy IDs", () => {

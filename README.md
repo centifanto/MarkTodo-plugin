@@ -296,6 +296,3 @@ the entire indented block into Done. Reopening the parent leaves its steps check
 A parent and its steps move together. Deleting a parent also deletes its steps.
 Blank lines or dedented text end a step block. Other Markdown headings remain
 ordinary headings; projects use one set of status sections.
-
-The companion app uses the same Steps terminology. See the
-[shared behavior and app handoff notes](docs/steps-app-handoff.md) for implementation details.

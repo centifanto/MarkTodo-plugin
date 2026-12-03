@@ -34,6 +34,7 @@ import {
   type Priority,
   type Status,
   type TodoRecord,
+  type TodoStep,
 } from "../core/types";
 import { STATUS_ICONS, PRIORITY_ICONS, PRIORITY_LABEL, PROJECT_ICON } from "../ui/iconMaps";
 import { editableTitle } from "../core/title";
@@ -130,6 +131,8 @@ class TodoModal extends Modal {
   private priority: Priority;
   private stepsVersion = 0;
   private refreshSteps: (() => Promise<void>) | null = null;
+  /** After a reorder rebuilds the list, put focus back on the moved step. */
+  private refocus: { text: string; target: "handle" | "title" } | null = null;
   private stopAnchoring: (() => void) | null = null;
 
   constructor(
@@ -334,9 +337,32 @@ class TodoModal extends Modal {
       const text = await this.plugin.app.vault.read(file);
       if (version !== this.stepsVersion) return;
       const idx = findTodoLine(text.split(/\r?\n/), this.todo);
-      const current = indexFileTodos(file.path, text, { projectName: this.todo.project }).find((r) => r.line === idx);
+      const records = indexFileTodos(file.path, text, { projectName: this.todo.project });
+      const current = records.find((r) => r.line === idx);
       if (!current) return;
       this.todo = current;
+      // Each step reorders among the steps sharing its immediate parent.
+      const ownerOf = new Map(records.map((r) => [r.line, r.parentLine]));
+      const rows: { step: TodoStep; row: HTMLElement; handle: HTMLElement }[] = [];
+      const siblingsOf = (step: TodoStep): typeof rows =>
+        rows.filter((r) => ownerOf.get(r.step.line) === ownerOf.get(step.line));
+      /** Clamp a target the way the writer will: open steps above checked ones. */
+      const clampTo = (step: TodoStep, to: number): number => {
+        const rest = siblingsOf(step).filter((r) => r.step !== step);
+        const open = rest.filter((r) => !r.step.done).length;
+        const [lo, hi] = step.done ? [open, rest.length] : [0, open];
+        return Math.min(Math.max(to, lo), hi);
+      };
+      const move = async (step: TodoStep, to: number, focus: "handle" | "title"): Promise<void> => {
+        const sibs = siblingsOf(step);
+        const from = sibs.findIndex((r) => r.step === step);
+        to = clampTo(step, to);
+        if (to === from) return;
+        const ok = await this.plugin.writer.moveStep(current, step, to);
+        if (!ok) new Notice("MarkTodo: the step changed. Please try again.");
+        this.refocus = { text: step.text, target: focus };
+        await refresh();
+      };
       wrap.empty();
       wrap.createDiv({ cls: "marktodo-steps-heading", text: "Steps" });
       if (current.steps.length > 0) {
@@ -344,6 +370,12 @@ class TodoModal extends Modal {
       }
       for (const step of current.steps) {
         const row = wrap.createDiv({ cls: "marktodo-steps-row" });
+        const handle = row.createDiv({
+          cls: "marktodo-step-handle",
+          attr: { tabindex: "0", role: "button", "aria-label": `Reorder step: ${step.text}`, title: "Drag to reorder" },
+        });
+        setIcon(handle, "grip-vertical");
+        rows.push({ step, row, handle });
         const checkbox = row.createEl("input", { type: "checkbox", attr: { "aria-label": `Complete step: ${step.text}` } });
         checkbox.checked = step.done;
         let saving = false;
@@ -362,12 +394,63 @@ class TodoModal extends Modal {
         const remove = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": `Remove step: ${step.text}`, title: "Remove step" } });
         setIcon(remove, "x");
         remove.onclick = (): void => { void save({ delete: true }); };
+
+        const index = (): number => siblingsOf(step).findIndex((r) => r.step === step);
+        // Keyboard: arrows on the handle, Alt+arrows while editing the text.
+        const onArrow = (e: KeyboardEvent, focus: "handle" | "title"): void => {
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          void move(step, index() + (e.key === "ArrowUp" ? -1 : 1), focus);
+        };
+        handle.onkeydown = (e): void => onArrow(e, "handle");
+        title.addEventListener("keydown", (e) => { if (e.altKey) onArrow(e, "title"); });
+
+        // Pointer drag on the handle; works for mouse and touch alike.
+        handle.onpointerdown = (e): void => {
+          if (e.button !== 0) return;
+          const sibs = siblingsOf(step);
+          const from = index();
+          const rest = sibs.filter((r) => r.step !== step);
+          if (rest.length === 0) return;
+          e.preventDefault();
+          handle.setPointerCapture(e.pointerId);
+          row.addClass("is-dragging");
+          let to = from;
+          const clear = (): void => rest.forEach((r) => r.row.removeClass("is-drop-before", "is-drop-after"));
+          handle.onpointermove = (ev): void => {
+            const slot = rest.findIndex((r) => {
+              const rect = r.row.getBoundingClientRect();
+              return ev.clientY < rect.top + rect.height / 2;
+            });
+            to = clampTo(step, slot < 0 ? rest.length : slot);
+            clear();
+            if (to === from) return;
+            if (to < rest.length) rest[to].row.addClass("is-drop-before");
+            else rest[rest.length - 1].row.addClass("is-drop-after");
+          };
+          const end = (ev: PointerEvent): void => {
+            handle.onpointermove = null;
+            handle.onpointerup = null;
+            handle.onpointercancel = null;
+            clear();
+            row.removeClass("is-dragging");
+            if (ev.type === "pointerup" && to !== from) void move(step, to, "handle");
+          };
+          handle.onpointerup = end;
+          handle.onpointercancel = end;
+        };
+
         if (step.line === this.focusStep) {
           this.focusStep = null;
           title.focus();
           row.scrollIntoView({ block: "nearest" });
+        } else if (this.refocus && this.refocus.text === step.text) {
+          (this.refocus.target === "handle" ? handle : title).focus();
+          this.refocus = null;
+          row.scrollIntoView({ block: "nearest" });
         }
       }
+      this.refocus = null;
       const addRow = wrap.createDiv({ cls: "marktodo-steps-add" });
       const input = addRow.createEl("input", { type: "text", attr: { placeholder: "Add step", "aria-label": "Add step" } });
       const button = addRow.createEl("button", { text: "Add step" });
