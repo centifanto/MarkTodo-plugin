@@ -2067,6 +2067,18 @@ body {
 .marktodo-swatches button.marktodo-swatch.is-active {
   box-shadow: 0 0 0 2px var(--background-primary), 0 0 0 4px var(--text-normal);
 }
+/* Phone: Obsidian stretches settings buttons to 100% width / 44px, which turns
+   the circles into pills. Out-rank
+   `.is-phone .modal .setting-item-control button:not(.clickable-icon)`. */
+.is-phone .modal .setting-item-control .marktodo-swatches button.marktodo-swatch {
+  flex: 0 0 auto;
+  width: 28px;
+  min-width: 28px;
+  max-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
 
 /* ── Lightweight mode's app popup and stand-in view ─────────────────── */
 .marktodo-app-offer-buttons {
