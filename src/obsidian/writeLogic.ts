@@ -229,7 +229,12 @@ export function healDecision(
 }
 
 export interface HealOp {
-  id: string;
+  /** The todo's id; null for an id-less todo, which is found by `line` instead. */
+  id: string | null;
+  /** 0-based line of the todo when planned (used only when `id` is null). */
+  line: number;
+  /** Its display text when planned — an id-less line must still match it. */
+  text: string;
   action: Exclude<HealAction, "none">;
   /**
    * section-wins → set the glyph to this (the status of the section the line was
@@ -240,11 +245,18 @@ export interface HealOp {
 }
 
 /**
- * Diff a project file's PREVIOUS vs CURRENT records (by id) and emit the heal ops
- * needed to reconcile manual edits. Pure — the writer applies
- * the ops in one Vault.process. Only managed todos present in BOTH snapshots are
- * considered: an id-less todo can't be tracked across edits, and a brand-new todo
- * has no prior state to reconcile against.
+ * Plan the heal ops for a manual edit in a project file. Pure — the writer
+ * applies them in one Vault.process. Two rules:
+ *
+ *  1. Diff (managed todos in BOTH snapshots): a line moved to a new section
+ *     takes that section's status; a glyph changed in place moves the line.
+ *  2. Empty box under a status heading: any other `[ ]` todo sitting under a
+ *     non-Backlog status heading takes that heading's status. `[ ]` is what
+ *     Obsidian writes for every new checkbox, so this covers typed, pasted and
+ *     cut-and-pasted lines alike, managed or not, with no history needed.
+ *
+ * Rule 1 wins: unchecking a Done todo (`[x]` → `[ ]` under Done) is a glyph
+ * change, so the line moves to Backlog instead of being re-checked.
  */
 export function planHeal(
   prior: readonly TodoRecord[],
@@ -255,16 +267,19 @@ export function planHeal(
 
   const ops: HealOp[] = [];
   for (const r of next) {
-    if (!r.id || r.parentLine != null) continue;
-    const p = prev.get(r.id);
-    if (!p) continue;
-    const action = healDecision(p.section, statusOf(p), r.section, statusOf(r));
-    if (action === "none") continue;
-    // section-wins with no current section = the line was dragged out of every
-    // status section; there's nothing to sync the glyph to, so leave it be.
-    if (action === "section-wins" && r.section === null) continue;
-    const toStatus = action === "section-wins" ? (r.section as Status) : statusOf(r);
-    ops.push({ id: r.id, action, toStatus });
+    if (r.parentLine != null) continue;
+    const at = { id: r.id, line: r.line, text: r.displayText };
+    const p = r.id ? prev.get(r.id) : undefined;
+    const action = p ? healDecision(p.section, statusOf(p), r.section, statusOf(r)) : "none";
+    if (action !== "none") {
+      // section-wins with no current section = the line was dragged out of every
+      // status section; there's nothing to sync the glyph to, so leave it be.
+      if (action === "section-wins" && r.section === null) continue;
+      const toStatus = action === "section-wins" ? (r.section as Status) : statusOf(r);
+      ops.push({ ...at, action, toStatus });
+    } else if (r.glyph === " " && r.section !== null && r.section !== "BACKLOG") {
+      ops.push({ ...at, action: "section-wins", toStatus: r.section });
+    }
   }
   return ops;
 }

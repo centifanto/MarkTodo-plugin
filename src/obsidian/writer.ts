@@ -187,13 +187,19 @@ export class Writer {
       const { eol } = splitEol(data);
       let lines = splitEol(data).lines;
 
-      for (const op of ops) {
-        const idx = lines.findIndex(
-          (l) => l.includes(`id=${op.id}`) && parseTodoLine(l) !== null,
-        );
-        if (idx === -1 || parentLineOf(lines, idx) !== null) continue;
+      // Id-less ops are found by line number, so run them before any
+      // glyph-wins move shifts lines; section-wins edits a line in place.
+      const ordered = [...ops.filter((op) => op.id === null), ...ops.filter((op) => op.id !== null)];
+      for (const op of ordered) {
+        const idx =
+          op.id === null
+            ? op.line
+            : lines.findIndex((l) => l.includes(`id=${op.id}`) && parseTodoLine(l) !== null);
+        if (idx < 0 || idx >= lines.length || parentLineOf(lines, idx) !== null) continue;
         const cur = parseTodoLine(lines[idx]);
         if (!cur) continue;
+        // An id-less line must still be the same empty-box todo, or skip it.
+        if (op.id === null && (cur.id !== null || cur.glyph !== " " || cur.displayText !== op.text)) continue;
         if (op.toStatus === "DONE") lines = completeStepsOf(lines, idx);
         if (op.action === "section-wins") {
           lines[idx] = serializeTodoLine(syncDoneAt(coreSetStatus(cur, op.toStatus), stamp));

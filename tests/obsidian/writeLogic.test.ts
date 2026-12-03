@@ -199,7 +199,7 @@ describe("planHeal — reconcile manual edits", () => {
     const prior = [tr("a", " ", "BACKLOG")];
     const next = [tr("a", " ", "PROGRESS")]; // glyph unchanged, now under Doing
     expect(planHeal(prior, next)).toEqual([
-      { id: "a", action: "section-wins", toStatus: "PROGRESS" },
+      { id: "a", line: 0, text: "t", action: "section-wins", toStatus: "PROGRESS" },
     ]);
   });
 
@@ -207,7 +207,7 @@ describe("planHeal — reconcile manual edits", () => {
     const prior = [tr("a", " ", "BACKLOG")];
     const next = [tr("a", "/", "BACKLOG")]; // user typed [/], still under Backlog
     expect(planHeal(prior, next)).toEqual([
-      { id: "a", action: "glyph-wins", toStatus: "PROGRESS" },
+      { id: "a", line: 0, text: "t", action: "glyph-wins", toStatus: "PROGRESS" },
     ]);
   });
 
@@ -262,7 +262,7 @@ describe("planSafeHeal — the guards", () => {
 
   it("a hand drag under the same format still heals", () => {
     expect(planSafeHeal([tr("a", " ", "BACKLOG")], [tr("a", " ", "PROGRESS")], F, F)).toEqual({
-      ops: [{ id: "a", action: "section-wins", toStatus: "PROGRESS" }],
+      ops: [{ id: "a", line: 0, text: "t", action: "section-wins", toStatus: "PROGRESS" }],
       heldBack: 0,
     });
   });
@@ -281,7 +281,7 @@ describe("planSafeHeal — the guards", () => {
     const prior = [...ids(n).map((id) => tr(id, " ", "BACKLOG")), tr("g", " ", "BACKLOG")];
     const next = [...ids(n).map((id) => tr(id, " ", "DONE")), tr("g", "/", "BACKLOG")];
     expect(planSafeHeal(prior, next, F, F)).toEqual({
-      ops: [{ id: "g", action: "glyph-wins", toStatus: "PROGRESS" }],
+      ops: [{ id: "g", line: 0, text: "t", action: "glyph-wins", toStatus: "PROGRESS" }],
       heldBack: n,
     });
   });
@@ -453,5 +453,33 @@ describe("placeTodoInProject — carries the todo's note block", () => {
     const lines = ["## Backlog", "- [ ] A <!-- mt id=a -->", "## Done"];
     const result = placeTodoInProject(lines, 1, "DONE", "- [x] A <!-- mt id=a -->");
     expect(result).toEqual(["## Backlog", "## Done", "- [x] A <!-- mt id=a -->"]);
+  });
+});
+
+describe("planHeal — an empty box takes its heading's status", () => {
+  it("a [ ] line under Warming becomes Warming (typed, pasted or cut-and-pasted)", () => {
+    const next = [tr("a", " ", "WARMING")];
+    expect(planHeal([], next)).toEqual([
+      { id: "a", line: 0, text: "t", action: "section-wins", toStatus: "WARMING" },
+    ]);
+  });
+
+  it("works for an id-less todo too", () => {
+    expect(planHeal([], [tr(null, " ", "PAUSED")])).toEqual([
+      { id: null, line: 0, text: "t", action: "section-wins", toStatus: "PAUSED" },
+    ]);
+  });
+
+  it("leaves [ ] under Backlog, outside any section, and other glyphs alone", () => {
+    const next = [tr("a", " ", "BACKLOG"), tr("b", " ", null), tr("c", "/", "WARMING")];
+    expect(planHeal([], next)).toEqual([]);
+  });
+
+  it("unchecking a Done todo still moves it to Backlog rather than re-checking it", () => {
+    const prior = [tr("a", "x", "DONE")];
+    const next = [tr("a", " ", "DONE")];
+    expect(planHeal(prior, next)).toEqual([
+      { id: "a", line: 0, text: "t", action: "glyph-wins", toStatus: "BACKLOG" },
+    ]);
   });
 });
