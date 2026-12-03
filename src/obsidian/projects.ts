@@ -78,3 +78,39 @@ export function getProjectFiles(app: App): TFile[] {
     .getMarkdownFiles()
     .filter((f) => isProjectFrontmatter(app.metadataCache.getFileCache(f)?.frontmatter));
 }
+
+/**
+ * Project notes as a destination picker lists them: pinned ones first, then the
+ * rest, each in name order. The pin is the navigator's "these matter now", and
+ * the notes you file into most are the ones you reach for at the top.
+ */
+export function destinationProjects(app: App, files: readonly TFile[] = getProjectFiles(app)): { pinned: TFile[]; rest: TFile[] } {
+  return splitPinned(files, (f) => f.basename, (f) => noteMetaOf(app, f).pinned);
+}
+
+/** Split into pinned and the rest, both in name order. Pure — see `destinationProjects`. */
+export function splitPinned<T>(
+  items: readonly T[],
+  name: (item: T) => string,
+  pinned: (item: T) => boolean,
+): { pinned: T[]; rest: T[] } {
+  const sorted = [...items].sort((a, b) => name(a).localeCompare(name(b)));
+  return { pinned: sorted.filter(pinned), rest: sorted.filter((i) => !pinned(i)) };
+}
+
+/**
+ * Add project `<option>`s to a dropdown, pinned first. With pins, the two runs
+ * sit under "Pinned" and "Projects" captions so the order explains itself;
+ * without, it is the plain name-ordered list it always was.
+ */
+export function appendProjectOptions(select: HTMLSelectElement, groups: { pinned: TFile[]; rest: TFile[] }): void {
+  const add = (parent: HTMLElement, files: TFile[]): void => {
+    for (const file of files) parent.createEl("option", { value: file.path, text: file.basename });
+  };
+  if (groups.pinned.length === 0) {
+    add(select, groups.rest);
+    return;
+  }
+  add(select.createEl("optgroup", { attr: { label: "Pinned" } }), groups.pinned);
+  if (groups.rest.length > 0) add(select.createEl("optgroup", { attr: { label: "Projects" } }), groups.rest);
+}

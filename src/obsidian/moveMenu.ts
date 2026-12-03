@@ -9,24 +9,36 @@
  * The todo editor uses a dropdown instead (see `todoModal`): the project is a
  * FIELD there, sitting alongside status and due, not an action.
  */
-import { Menu, type TFile } from "obsidian";
+import { type App, Menu, type TFile } from "obsidian";
+import { destinationProjects } from "./projects";
 import { PROJECT_ICON } from "../ui/iconMaps";
 
-/** Open the project picker at the pointer. `projects` should already exclude the current note. */
+/**
+ * Open the project picker at the pointer. `projects` should already exclude the
+ * current note. Pinned projects come first, set off by a separator, as they
+ * lead in the navigator.
+ */
 export function openMoveToProjectMenu(
+  app: App,
   projects: readonly TFile[],
   event: MouseEvent,
   onChoose: (file: TFile) => void,
 ): void {
   const menu = new Menu();
+  const { pinned, rest } = destinationProjects(app, projects);
+  const add = (files: TFile[]): void => {
+    for (const file of files) {
+      menu.addItem((i) =>
+        i
+          .setTitle(file.basename)
+          .setIcon(PROJECT_ICON)
+          .onClick(() => onChoose(file)),
+      );
+    }
+  };
   menu.addItem((i) => i.setTitle("Move to project").setIsLabel(true));
-  for (const file of [...projects].sort((a, b) => a.basename.localeCompare(b.basename))) {
-    menu.addItem((i) =>
-      i
-        .setTitle(file.basename)
-        .setIcon(PROJECT_ICON)
-        .onClick(() => onChoose(file)),
-    );
-  }
+  add(pinned);
+  if (pinned.length > 0 && rest.length > 0) menu.addSeparator();
+  add(rest);
   menu.showAtMouseEvent(event);
 }

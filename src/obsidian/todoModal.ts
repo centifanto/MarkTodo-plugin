@@ -41,12 +41,13 @@ import { STATUS_ICONS, PRIORITY_ICONS, PRIORITY_LABEL, PROJECT_ICON } from "../u
 import { editableTitle } from "../core/title";
 import { confirmDeleteTodo, revealTodo } from "./todoMenu";
 import { markDestructive } from "./confirmModal";
-import { getProjectFiles } from "./projects";
+import { appendProjectOptions, destinationProjects, getProjectFiles } from "./projects";
 import { canSetStatus, placementOf } from "./placement";
 import { renderLinkedText } from "./todoLinks";
 import type MarkTodoPlugin from "../../main";
 import { THEME_CLASS } from "./themeStyles";
 import { anchorBox, anchorModal, type ModalAnchor } from "./modalAnchor";
+import { buildDueControl } from "./dueField";
 import { type Box } from "./modalAnchorLogic";
 
 const PRIORITY_CHIPS: readonly Priority[] = ["URGENT", "HIGH", "LOW", "NONE"];
@@ -503,25 +504,11 @@ class TodoModal extends Modal {
   }
 
   private buildDueField(parent: HTMLElement): void {
-    const control = this.field(parent, "Due");
-    const input = control.createEl("input", { type: "date", value: this.todo.due ?? "" });
-    const clear = control.createEl("button", {
-      cls: "marktodo-field-clear clickable-icon",
-      attr: { "aria-label": "Clear due date", title: "Clear due date" },
+    buildDueControl(this.field(parent, "Due"), {
+      value: this.todo.due,
+      nextWeekDay: this.plugin.settings.nextWeekDay,
+      onChange: (date) => void this.saveField(() => this.plugin.writer.setDue(this.todo, date)),
     });
-    setIcon(clear, "x");
-    // Nothing to clear when the todo has no due date — see `quickAdd`.
-    const syncClear = (): void => clear.toggle(input.value !== "");
-    syncClear();
-    input.onchange = (): void => {
-      void this.saveField(() => this.plugin.writer.setDue(this.todo, input.value || null));
-      syncClear();
-    };
-    clear.onclick = (): void => {
-      input.value = "";
-      void this.saveField(() => this.plugin.writer.setDue(this.todo, null));
-      syncClear();
-    };
   }
 
   /**
@@ -532,7 +519,7 @@ class TodoModal extends Modal {
   private buildProjectField(parent: HTMLElement): void {
     const control = this.field(parent, "Project");
     const current = this.todo.file;
-    const projects = getProjectFiles(this.plugin.app).sort((a, b) => a.basename.localeCompare(b.basename));
+    const projects = getProjectFiles(this.plugin.app);
 
     const select = control.createEl("select", { cls: "dropdown", attr: { "aria-label": "Project" } });
     // A loose todo's own note is not a project, so it needs an option of its
@@ -541,7 +528,8 @@ class TodoModal extends Modal {
     if (!projects.some((f) => f.path === current)) {
       select.createEl("option", { value: current, text: `${noteName(current)} (not a project)` });
     }
-    for (const file of projects) select.createEl("option", { value: file.path, text: file.basename });
+    // Pinned projects lead, as they do in the navigator.
+    appendProjectOptions(select, destinationProjects(this.plugin.app, projects));
     select.value = current;
 
     select.onchange = (): void => {

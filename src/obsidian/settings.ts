@@ -18,6 +18,7 @@ import {
 } from "../ui/dashboardNav";
 import { DEFAULT_APPEARANCE, DEFAULT_FONT_SCALE, type Appearance, type FontScale } from "../ui/theme";
 import { DEFAULT_FOCUS, type Focus } from "../ui/focus";
+import { type NextWeekDay } from "../ui/dates";
 
 /**
  * What the navigator pane remembers. Not a user-facing
@@ -67,6 +68,11 @@ export interface MarkTodoSettings {
   lastCaptureProject: string;
   /** Status applied to new / adopted todos. */
   defaultStatus: Status;
+  /**
+   * What the due date's "Next week" quick pick means: `null` = in 7 days, or a
+   * weekday 0–6 (Sunday … Saturday) = the first one after today. See `ui/dates.ts`.
+   */
+  nextWeekDay: NextWeekDay;
   /** Keep status-section headers in sync inside project files. */
   maintainStatusHeaders: boolean;
   /** Allow kanban drag on mobile (else falls back to a tap menu). */
@@ -166,6 +172,7 @@ export const DEFAULT_SETTINGS: MarkTodoSettings = {
   captureDestination: "project",
   lastCaptureProject: "",
   defaultStatus: "BACKLOG",
+  nextWeekDay: null,
   maintainStatusHeaders: true,
   mobileDragEnabled: true,
   autoMoveCompleted: false,

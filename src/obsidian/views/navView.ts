@@ -58,6 +58,7 @@ import { openCaptureEditor } from "../quickAdd";
 import { type ModalAnchor } from "../modalAnchor";
 import { type NavMemory } from "../settings";
 import { GroupModal } from "../groupModal";
+import { confirmAction } from "../confirmModal";
 import { openNote, type DashboardHandle } from "../layout";
 import { THEME_CLASS } from "../themeStyles";
 import { ListPane } from "./listPane";
@@ -360,6 +361,8 @@ export class NavView extends ItemView implements DashboardHandle {
     const selected = this.plugin.settings.nav.selected;
     openCaptureEditor(this.plugin, {
       projectPath: selected.kind === "project" ? selected.path : undefined,
+      // The Agenda is today's list: a todo added while it shows starts due today.
+      due: selected.kind === "agenda" ? localIsoDate(new Date()) : undefined,
       anchor,
     });
   }
@@ -653,6 +656,13 @@ export class NavView extends ItemView implements DashboardHandle {
         .setIcon(project.archived ? "archive-restore" : "archive")
         .onClick(() => void this.setArchived(project, !project.archived)),
     );
+    menu.addItem((item) =>
+      item
+        .setTitle("Delete project…")
+        .setIcon("trash-2")
+        .setWarning(true)
+        .onClick(() => this.confirmDeleteProject(project)),
+    );
     menu.showAtMouseEvent(evt);
   }
 
@@ -711,6 +721,48 @@ export class NavView extends ItemView implements DashboardHandle {
   private async setPinned(project: NavProject, pinned: boolean): Promise<void> {
     await this.plugin.writer.setPinned(project.path, pinned);
     this.renderNav();
+  }
+
+  /**
+   * Delete a project: its note goes where Obsidian's "Deleted files" setting
+   * sends deleted notes (system trash, the vault's .trash, or gone), so the
+   * confirmation names the note and what is in it. Archive is the gentler
+   * option and is offered alongside. The vault's delete event does the rest:
+   * the index drops the note's todos, and a selection on it falls back to the
+   * default view.
+   */
+  private confirmDeleteProject(project: NavProject): void {
+    const todos = this.plugin.index.getByFile(project.path).filter((t) => t.parentLine == null).length;
+    confirmAction(this.app, {
+      title: `Delete project "${project.name}"?`,
+      message:
+        "The project's note and every todo in it will be deleted, following Obsidian's \"Deleted files\" setting (Settings → Files and links).",
+      details: [
+        `Note: ${project.path}`,
+        todos === 0 ? "No todos" : `${todos} ${todos === 1 ? "todo" : "todos"}, ${project.open} still open`,
+      ],
+      confirmText: "Delete project",
+      alternative: project.archived
+        ? undefined
+        : { text: "Archive instead", onChoose: () => void this.setArchived(project, true) },
+      onConfirm: () => void this.deleteProject(project),
+    });
+  }
+
+  private async deleteProject(project: NavProject): Promise<void> {
+    const file = this.app.vault.getAbstractFileByPath(project.path);
+    if (!(file instanceof TFile)) return;
+    try {
+      await this.app.fileManager.trashFile(file);
+    } catch {
+      new Notice(`MarkTodo: "${project.name}" could not be deleted.`);
+      return;
+    }
+    if (this.plugin.settings.lastCaptureProject === project.path) {
+      this.plugin.settings.lastCaptureProject = "";
+      void this.plugin.saveSettings();
+    }
+    new Notice(`MarkTodo: "${project.name}" deleted`);
   }
 
   /**

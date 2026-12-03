@@ -18,6 +18,7 @@ import { registerProjectNoteActions } from "./src/obsidian/projectNoteActions";
 import { ThemeStyles } from "./src/obsidian/themeStyles";
 import { parseAppearance, parseFontScale } from "./src/ui/theme";
 import { parseFocus } from "./src/ui/focus";
+import { parseNextWeekDay } from "./src/ui/dates";
 import { DEFAULT_LIST_SORT, parseSort } from "./src/ui/sorts";
 import { migrateArrangements } from "./src/obsidian/arrangementMigration";
 import { parseDashboardLocation } from "./src/ui/paneLayout";
@@ -440,6 +441,7 @@ export default class MarkTodoPlugin extends Plugin {
     this.settings.appearance = parseAppearance(this.settings.appearance);
     this.settings.fontScale = parseFontScale(this.settings.fontScale);
     this.settings.focus = parseFocus(this.settings.focus);
+    this.settings.nextWeekDay = parseNextWeekDay(this.settings.nextWeekDay);
     this.settings.dashboardLocation = parseDashboardLocation(this.settings.dashboardLocation);
     if (!(Number.isFinite(this.settings.dashboardWidth) && this.settings.dashboardWidth >= 160)) {
       this.settings.dashboardWidth = DEFAULT_SETTINGS.dashboardWidth;

@@ -818,6 +818,11 @@ body {
   flex: 0 0 auto;
   color: var(--text-faint);
 }
+/* The due date's quick picks (Today / Tomorrow / Next week): their own line
+   under the date input, so the input keeps its width beside the clear button. */
+.marktodo-chip-row.mod-due {
+  flex: 1 1 100%;
+}
 
 /* Status chips, in their two phases: the caption says which half of the board
    the chips beside it put the todo in. */

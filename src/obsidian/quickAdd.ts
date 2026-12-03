@@ -26,7 +26,7 @@ import { setStatus } from "../core/status";
 import { localIsoStamp, syncDoneAt } from "../core/dates";
 import { generateId } from "../core/id";
 import { STATUS_ICONS, PRIORITY_ICONS } from "../ui/iconMaps";
-import { getProjectFiles } from "./projects";
+import { appendProjectOptions, destinationProjects } from "./projects";
 import { captureStatus, lineToTodo } from "./inlineLogic";
 import { deleteEditorLine } from "./inlineTodo";
 import { dailyNotesEnabled, ensureTodaysDailyNote } from "./dailyNote";
@@ -34,6 +34,7 @@ import type MarkTodoPlugin from "../../main";
 import { THEME_CLASS } from "./themeStyles";
 import { attachStepDrag, clampStepIndex } from "./stepDrag";
 import { anchorBox, anchorModal, type ModalAnchor } from "./modalAnchor";
+import { buildDueControl } from "./dueField";
 import { type Box } from "./modalAnchorLogic";
 
 const PRIORITY_CHIPS: readonly Priority[] = ["URGENT", "HIGH", "LOW", "NONE"];
@@ -57,6 +58,11 @@ export interface CaptureEditorOptions {
   status?: Status;
   /** Preselect this project note (vault path). */
   projectPath?: string;
+  /**
+   * Start with this due date (`YYYY-MM-DD`) — the Agenda pane's "today". A
+   * `due @` token in the title wins over it, as it does over an empty date.
+   */
+  due?: string;
   /**
    * What opened it — the "+" that was clicked, or the pointer. The dialog floats
    * over it instead of landing in the middle of the screen.
@@ -98,7 +104,7 @@ class CaptureModal extends Modal {
     this.status = opts.status ?? plugin.settings.defaultStatus;
     const parsed = parseTodoLine(`- [ ] ${this.title}`);
     this.priority = parsed?.priority ?? "NONE";
-    this.due = parsed?.due ?? null;
+    this.due = parsed?.due ?? opts.due ?? null;
   }
 
   onOpen(): void {
@@ -134,12 +140,12 @@ class CaptureModal extends Modal {
     this.buildSteps(contentEl);
 
     // Destinations: projects, today's daily note, the catch-all note.
-    const projects = [...getProjectFiles(this.app)].sort((a, b) =>
-      a.basename.localeCompare(b.basename),
-    );
+    // Pinned projects lead, as they do in the navigator.
+    const grouped = destinationProjects(this.app);
+    const projects = [...grouped.pinned, ...grouped.rest];
     const daily = dailyNotesEnabled(this.app);
     const catchAll = settings.catchAllPath.trim();
-    const choices: Array<[string, string]> = projects.map((f) => [f.path, f.basename]);
+    const choices: Array<[string, string]> = [];
     if (daily) choices.push([DAILY, "Today's daily note"]);
     if (catchAll) choices.push([CATCH_ALL, `${noteName(catchAll)} (catch-all)`]);
     this.destination = this.initialDestination(projects, daily, catchAll);
@@ -150,13 +156,14 @@ class CaptureModal extends Modal {
 
     const destControl = this.field(fields, "Destination");
     let destSelect: HTMLSelectElement | null = null;
-    if (choices.length === 0) {
+    if (projects.length === 0 && choices.length === 0) {
       destControl.createDiv({
         cls: "marktodo-field-hint",
         text: "Create a project first (or turn on Daily notes / set a catch-all note).",
       });
     } else {
       destSelect = destControl.createEl("select", { cls: "dropdown", attr: { "aria-label": "Destination" } });
+      appendProjectOptions(destSelect, grouped);
       for (const [value, label] of choices) destSelect.createEl("option", { value, text: label });
       destSelect.value = this.destination;
     }
@@ -188,28 +195,14 @@ class CaptureModal extends Modal {
       (p) => [p === "NONE" ? null : PRIORITY_ICONS[p], PRIORITY_LABEL[p]],
     );
 
-    const dueControl = this.field(fields, "Due");
-    const dueInput = dueControl.createEl("input", { type: "date", value: this.due ?? "" });
-    const clearDue = dueControl.createEl("button", {
-      cls: "marktodo-field-clear clickable-icon",
-      attr: { "aria-label": "Clear due date", title: "Clear due date" },
+    const showDue = buildDueControl(this.field(fields, "Due"), {
+      value: this.due,
+      nextWeekDay: settings.nextWeekDay,
+      onChange: (date) => {
+        this.due = date;
+        this.dueTouched = true;
+      },
     });
-    setIcon(clearDue, "x");
-    // An empty date field has nothing to clear, and capture usually opens with
-    // one — a live "✕" beside it is a control that does nothing.
-    const syncClearDue = (): void => clearDue.toggle(dueInput.value !== "");
-    syncClearDue();
-    dueInput.onchange = (): void => {
-      this.due = dueInput.value || null;
-      this.dueTouched = true;
-      syncClearDue();
-    };
-    clearDue.onclick = (): void => {
-      dueInput.value = "";
-      this.due = null;
-      this.dueTouched = true;
-      syncClearDue();
-    };
 
     // The title leads until a control is touched: typing `@pu` or a due token
     // updates the chips/date live.
@@ -221,9 +214,8 @@ class CaptureModal extends Modal {
         syncPriority(this.priority);
       }
       if (!this.dueTouched) {
-        this.due = parsed?.due ?? null;
-        dueInput.value = this.due ?? "";
-        syncClearDue();
+        this.due = parsed?.due ?? this.opts.due ?? null;
+        showDue(this.due);
       }
     });
     input.addEventListener("keydown", (e) => {
@@ -451,7 +443,9 @@ class CaptureModal extends Modal {
       target,
       status: this.status,
       priority: this.priorityTouched ? this.priority : undefined,
-      due: this.dueTouched ? this.due : undefined,
+      // A preset date (the Agenda's today) is a choice too, though no control was
+      // touched; `this.due` already holds the title's token when it has one.
+      due: this.dueTouched || this.opts.due !== undefined ? this.due : undefined,
       // Text left in "Add step" counts as one more step rather than being lost.
       steps: this.pendingStep.trim() ? [...this.steps, { text: this.pendingStep, done: false }] : this.steps,
     });

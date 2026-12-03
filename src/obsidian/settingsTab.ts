@@ -50,6 +50,7 @@ import {
   type FontScale,
 } from "../ui/theme";
 import { toHsl } from "../ui/color";
+import { NEXT_WEEK_LABELS, parseNextWeekDay } from "../ui/dates";
 import { DASHBOARD_LOCATIONS, type DashboardLocation } from "../ui/paneLayout";
 import { NAV_SIDES, PANE_MODES, type NavSide, type PaneMode } from "../ui/dashboardNav";
 import { openDashboard } from "./layout";
@@ -218,6 +219,21 @@ export class MarkTodoSettingTab extends PluginSettingTab {
                 settings.defaultStatus = value as Status;
                 void this.plugin.saveSettings();
               });
+            });
+          },
+        },
+        {
+          name: "Next week means",
+          desc: 'Where the due date\'s "Next week" button lands: the same weekday a week from today, or the first chosen weekday after today (the start of your week).',
+          render: (setting) => {
+            setting.addDropdown((dropdown) => {
+              for (const { value, label } of NEXT_WEEK_LABELS) dropdown.addOption(value === null ? "" : String(value), label);
+              dropdown
+                .setValue(settings.nextWeekDay === null ? "" : String(settings.nextWeekDay))
+                .onChange((value) => {
+                  settings.nextWeekDay = parseNextWeekDay(value === "" ? null : Number(value));
+                  void this.plugin.saveSettings();
+                });
             });
           },
         },

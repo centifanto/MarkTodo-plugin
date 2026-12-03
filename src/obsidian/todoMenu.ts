@@ -87,7 +87,7 @@ export function openTodoMenu(
   const projectFiles = getProjectFiles(app).filter((f) => f.path !== todo.file);
   const moveItem = (evt: MouseEvent | KeyboardEvent): void => {
     // Reopened at the same pointer, so the project list lands where the menu was.
-    if (evt instanceof MouseEvent) openMoveToProjectMenu(projectFiles, evt, (file) => void writer.moveTodo(todo, file.path));
+    if (evt instanceof MouseEvent) openMoveToProjectMenu(app, projectFiles, evt, (file) => void writer.moveTodo(todo, file.path));
   };
 
   addStatusItems(menu, plugin, todo);
@@ -115,7 +115,7 @@ export function openTodoMenu(
     i
       .setTitle("Set due date…")
       .setIcon("calendar")
-      .onClick(() => new DueModal(app, todo.due, (d) => void writer.setDue(todo, d)).open()),
+      .onClick(() => new DueModal(app, todo.due, plugin.settings.nextWeekDay, (d) => void writer.setDue(todo, d)).open()),
   );
   if (todo.due) {
     menu.addItem((i) =>

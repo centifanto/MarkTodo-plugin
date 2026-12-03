@@ -659,7 +659,11 @@ export class ListPane {
   }
 
 
-  /** The todo editor, preset to what is on screen: the project, or the filtered one. */
+  /**
+   * The todo editor, preset to what is on screen: the project, or the filtered
+   * one — and on the Agenda, due today, so the new todo lands on the list you
+   * added it from instead of vanishing from it.
+   */
   private addTodo(status?: Status, anchor?: ModalAnchor): void {
     const { app } = this.plugin;
     const projectPath =
@@ -668,6 +672,7 @@ export class ListPane {
         : this.selection.kind === "todos"
           ? projectPathByName(app, this.filterState.project)
           : undefined;
-    openCaptureEditor(this.plugin, { status, projectPath, anchor });
+    const due = this.selection.kind === "agenda" ? localIsoDate(new Date()) : undefined;
+    openCaptureEditor(this.plugin, { status, projectPath, due, anchor });
   }
 }
