@@ -76,10 +76,11 @@
     onShowMore?.(expanded);
   }
 
-  export function setData(next: Column[]): void {
-    if (dragging) return;
+  export function setData(next: Column[]): boolean {
+    if (dragging) return false;
     columns = next;
     zones = next.map(visible);
+    return true;
   }
   export function isDragging(): boolean {
     return dragging;

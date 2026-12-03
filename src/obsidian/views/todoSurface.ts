@@ -89,8 +89,9 @@ export class TodoSurface {
       ]);
       if (signature === this.signature) return;
       if (this.mode !== "kanban") this.mountBoard();
-      this.signature = signature;
-      this.board?.setData(columns);
+      // A board mid-drag ignores new data; remember nothing then, so the next
+      // render (the drag's own write, at the latest) draws it.
+      this.signature = this.board?.setData(columns) ? signature : null;
       return;
     }
 

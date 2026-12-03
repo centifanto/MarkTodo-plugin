@@ -16,6 +16,7 @@ export interface Column {
 
 /** The imperative handle a mounted `Board` exposes to its host view. */
 export interface BoardInstance {
-  setData(columns: Column[]): void;
+  /** False when the board is mid-drag and ignored the data — the host must not count it as drawn. */
+  setData(columns: Column[]): boolean;
   isDragging(): boolean;
 }

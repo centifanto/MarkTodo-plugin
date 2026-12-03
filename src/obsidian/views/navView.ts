@@ -391,7 +391,6 @@ export class NavView extends ItemView implements DashboardHandle {
       projects.map((p) => [p.name, p.path, p.group, p.pinned, p.archived, p.open, p.overdue]),
     ]);
     if (signature === this.signature) return;
-    this.signature = signature;
 
     const body = this.navBodyEl;
     const scroll = body.scrollTop;
@@ -442,6 +441,10 @@ export class NavView extends ItemView implements DashboardHandle {
 
     this.syncActive();
     body.scrollTop = scroll;
+    // Recorded only once the tree is fully built: a build that threw partway
+    // must not match next time, or the half-drawn tree would stay up until
+    // something it draws happened to change.
+    this.signature = signature;
   }
 
   // ── rows ──────────────────────────────────────────────────────────────────

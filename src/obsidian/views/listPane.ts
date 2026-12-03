@@ -558,7 +558,11 @@ export class ListPane {
       "agenda",
       this.segment,
       arrangement,
-      sections.map((s) => [s.key, s.title, s.todos.map((t) => [t.id ?? `${t.file}:${t.line}`, t.glyph, t.displayText, t.project, t.note])]),
+      // The shared row fields (steps included, so a step added or ticked
+      // repaints its parent's progress), plus what only Agenda's rows draw:
+      // the section titles and each row's project name.
+      groupsSignature(sections.map((s) => ({ label: s.key, todos: s.todos }))),
+      sections.map((s) => [s.title, s.todos.map((t) => t.project)]),
     ]);
     // Pull forward only where the band is a band: on Reminders a passed
     // reminder groups under "Overdue" too, and re-dating one would move a due
