@@ -24,6 +24,7 @@
 import { ButtonComponent, Modal, Notice, setIcon, TFile } from "obsidian";
 import { indexFileTodos } from "./indexLogic";
 import { findTodoLine } from "./writeLogic";
+import { attachStepDrag, clampStepIndex } from "./stepDrag";
 import { parseTodoLine } from "../core/parse";
 import {
   PHASE_LABELS,
@@ -347,12 +348,8 @@ class TodoModal extends Modal {
       const siblingsOf = (step: TodoStep): typeof rows =>
         rows.filter((r) => ownerOf.get(r.step.line) === ownerOf.get(step.line));
       /** Clamp a target the way the writer will: open steps above checked ones. */
-      const clampTo = (step: TodoStep, to: number): number => {
-        const rest = siblingsOf(step).filter((r) => r.step !== step);
-        const open = rest.filter((r) => !r.step.done).length;
-        const [lo, hi] = step.done ? [open, rest.length] : [0, open];
-        return Math.min(Math.max(to, lo), hi);
-      };
+      const clampTo = (step: TodoStep, to: number): number =>
+        clampStepIndex(step.done, siblingsOf(step).filter((r) => r.step !== step).map((r) => r.step.done), to);
       const move = async (step: TodoStep, to: number, focus: "handle" | "title"): Promise<void> => {
         const sibs = siblingsOf(step);
         const from = sibs.findIndex((r) => r.step === step);
@@ -405,40 +402,13 @@ class TodoModal extends Modal {
         handle.onkeydown = (e): void => onArrow(e, "handle");
         title.addEventListener("keydown", (e) => { if (e.altKey) onArrow(e, "title"); });
 
-        // Pointer drag on the handle; works for mouse and touch alike.
-        handle.onpointerdown = (e): void => {
-          if (e.button !== 0) return;
-          const sibs = siblingsOf(step);
-          const from = index();
-          const rest = sibs.filter((r) => r.step !== step);
-          if (rest.length === 0) return;
-          e.preventDefault();
-          handle.setPointerCapture(e.pointerId);
-          row.addClass("is-dragging");
-          let to = from;
-          const clear = (): void => rest.forEach((r) => r.row.removeClass("is-drop-before", "is-drop-after"));
-          handle.onpointermove = (ev): void => {
-            const slot = rest.findIndex((r) => {
-              const rect = r.row.getBoundingClientRect();
-              return ev.clientY < rect.top + rect.height / 2;
-            });
-            to = clampTo(step, slot < 0 ? rest.length : slot);
-            clear();
-            if (to === from) return;
-            if (to < rest.length) rest[to].row.addClass("is-drop-before");
-            else rest[rest.length - 1].row.addClass("is-drop-after");
-          };
-          const end = (ev: PointerEvent): void => {
-            handle.onpointermove = null;
-            handle.onpointerup = null;
-            handle.onpointercancel = null;
-            clear();
-            row.removeClass("is-dragging");
-            if (ev.type === "pointerup" && to !== from) void move(step, to, "handle");
-          };
-          handle.onpointerup = end;
-          handle.onpointercancel = end;
-        };
+        attachStepDrag({
+          handle,
+          row,
+          siblings: () => siblingsOf(step).map((r) => r.row),
+          clamp: (to) => clampTo(step, to),
+          onDrop: (to) => void move(step, to, "handle"),
+        });
 
         if (step.line === this.focusStep) {
           this.focusStep = null;

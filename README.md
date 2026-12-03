@@ -277,14 +277,19 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ### Steps
 
-Open a todo to add steps in its **Steps** section, or indent plain Markdown
-checkboxes beneath it:
+Add steps in the **Steps** section of the New todo dialog or of an open todo,
+or indent plain Markdown checkboxes beneath it:
 
 ```markdown
 - [ ] Install sink <!-- mt id=parent01 -->
-    - [x] Measure cabinet
     - [ ] Buy fittings
+    - [x] Measure cabinet
 ```
+
+Drag a step by its grip to reorder it, or focus the grip and use the arrow keys
+(Alt+arrows while editing a step's text). Checking a step moves it to the bottom;
+unchecking it moves it back to the end of the open steps. Open steps always stay
+above checked ones.
 
 Steps have text and a checkbox only. They stay inside the parent and do not appear
 on boards, in Agenda, or in project counts. Search shows matching steps beneath

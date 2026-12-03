@@ -21,7 +21,7 @@ import { setTitle as coreSetTitle } from "../core/title";
 import { serializeTodoLine } from "../core/serialize";
 import { parseTodoLine } from "../core/parse";
 import { generateId } from "../core/id";
-import { itemEndOf, setNoteBlock, parentLineOf, rootTodoBlock, todoHierarchy, editStepBlock, moveStepBlock, completeStepsOf } from "../core/span";
+import { itemEndOf, setNoteBlock, parentLineOf, rootTodoBlock, todoHierarchy, editStepBlock, moveStepBlock, completeStepsOf, newStepLines } from "../core/span";
 import { type MarkTodoSettings } from "./settings";
 import {
   findTodoLine,
@@ -287,6 +287,8 @@ export class Writer {
     status: Status;
     priority?: Priority;
     due?: string | null;
+    /** Steps to create under the todo, in the order shown. */
+    steps?: readonly { text: string; done: boolean }[];
   }): Promise<string | null> {
     const line = buildCaptureLine({
       title: opts.title,
@@ -308,7 +310,14 @@ export class Writer {
       }
       subLines = block.slice(1);
     }
-    return (await this.insertIntoTarget(opts.target, line, subLines)) ? line : null;
+    // Steps follow the note: a checkbox line ends the note block.
+    const parsed = parseTodoLine(line)!;
+    const steps = newStepLines(parsed.indent, opts.steps ?? [], parsed.glyph === "x");
+    if (steps === null) {
+      new Notice("MarkTodo: steps not saved — give each step a single-line title.");
+      return null;
+    }
+    return (await this.insertIntoTarget(opts.target, line, [...subLines, ...steps])) ? line : null;
   }
 
   /**

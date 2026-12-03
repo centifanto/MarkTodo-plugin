@@ -280,3 +280,21 @@ export function completeStepsOf(lines: readonly string[], parent: number): strin
   }
   return out;
 }
+
+/**
+ * The step lines for a todo being created: one plain checkbox per non-empty
+ * title, indented under a parent with `parentIndent`, open steps first and
+ * checked ones at the bottom (source order kept within each). A parent created
+ * as done checks every step, as completing one would. `null` when a title
+ * spans lines or could forge a capsule.
+ */
+export function newStepLines(
+  parentIndent: string,
+  steps: readonly { text: string; done: boolean }[],
+  parentDone = false,
+): string[] | null {
+  const kept = steps.map((s) => ({ text: s.text.trim(), done: parentDone || s.done })).filter((s) => s.text !== "");
+  if (kept.some((s) => /[\r\n]|<!--/.test(s.text))) return null;
+  const ordered = [...kept.filter((s) => !s.done), ...kept.filter((s) => s.done)];
+  return ordered.map((s) => `${parentIndent}${NOTE_INDENT}- [${s.done ? "x" : " "}] ${s.text}`);
+}

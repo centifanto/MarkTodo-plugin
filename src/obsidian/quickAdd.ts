@@ -32,6 +32,7 @@ import { deleteEditorLine } from "./inlineTodo";
 import { dailyNotesEnabled, ensureTodaysDailyNote } from "./dailyNote";
 import type MarkTodoPlugin from "../../main";
 import { THEME_CLASS } from "./themeStyles";
+import { attachStepDrag, clampStepIndex } from "./stepDrag";
 import { anchorBox, anchorModal, type ModalAnchor } from "./modalAnchor";
 import { type Box } from "./modalAnchorLogic";
 
@@ -72,6 +73,10 @@ function noteName(path: string): string {
 class CaptureModal extends Modal {
   private title: string;
   private note = "";
+  /** Steps to create with the todo, in display order: open first, checked last. */
+  private steps: { text: string; done: boolean }[] = [];
+  /** Text typed into "Add step" but not yet added; it is kept on submit. */
+  private pendingStep = "";
   private destination = "";
   private status: Status;
   private priority: Priority;
@@ -125,6 +130,8 @@ class CaptureModal extends Modal {
     noteInput.addEventListener("input", () => {
       this.note = noteInput.value;
     });
+
+    this.buildSteps(contentEl);
 
     // Destinations: projects, today's daily note, the catch-all note.
     const projects = [...getProjectFiles(this.app)].sort((a, b) =>
@@ -237,6 +244,99 @@ class CaptureModal extends Modal {
     // Over the "+" that opened it — the title on the button, so the dialog grows
     // downward from where you were looking.
     this.stopAnchoring = anchorModal(this, this.anchor, ".marktodo-modal-title");
+  }
+
+  /**
+   * The Steps section, the todo editor's shape, held in memory until the todo
+   * is created. Same ordering rule as a saved todo: checking a step sends it
+   * to the bottom, and open steps can't be dragged below checked ones.
+   */
+  private buildSteps(parent: HTMLElement): void {
+    const wrap = parent.createDiv({ cls: "marktodo-steps" });
+    let focusAfter: { index: number; target: "handle" | "title" | "add" } | null = null;
+
+    const render = (): void => {
+      wrap.empty();
+      wrap.createDiv({ cls: "marktodo-steps-heading", text: "Steps" });
+      const rows: HTMLElement[] = [];
+      const clampTo = (i: number, to: number): number =>
+        clampStepIndex(this.steps[i].done, this.steps.filter((_, j) => j !== i).map((s) => s.done), to);
+      const move = (i: number, to: number, target: "handle" | "title"): void => {
+        to = clampTo(i, to);
+        if (to === i) return;
+        const [step] = this.steps.splice(i, 1);
+        this.steps.splice(to, 0, step);
+        focusAfter = { index: to, target };
+        render();
+      };
+
+      this.steps.forEach((step, i) => {
+        const row = wrap.createDiv({ cls: "marktodo-steps-row" });
+        rows.push(row);
+        const handle = row.createDiv({
+          cls: "marktodo-step-handle",
+          attr: { tabindex: "0", role: "button", "aria-label": `Reorder step: ${step.text}`, title: "Drag to reorder" },
+        });
+        setIcon(handle, "grip-vertical");
+        const checkbox = row.createEl("input", { type: "checkbox", attr: { "aria-label": `Complete step: ${step.text}` } });
+        checkbox.checked = step.done;
+        checkbox.onchange = (): void => {
+          step.done = checkbox.checked;
+          // Settle at the end of its group: the bottom, or the last open slot.
+          const to = clampTo(i, Infinity);
+          if (to === i) render(); // already in place; just repaint the strike-through
+          else move(i, to, "title");
+        };
+        const title = row.createEl("input", { type: "text", value: step.text, attr: { "aria-label": "Step text" } });
+        title.toggleClass("is-done", step.done);
+        title.oninput = (): void => { step.text = title.value; };
+        const remove = row.createEl("button", { cls: "clickable-icon", attr: { "aria-label": `Remove step: ${step.text}`, title: "Remove step" } });
+        setIcon(remove, "x");
+        remove.onclick = (): void => {
+          this.steps.splice(i, 1);
+          focusAfter = { index: 0, target: "add" };
+          render();
+        };
+
+        const onArrow = (e: KeyboardEvent, target: "handle" | "title"): void => {
+          if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+          e.preventDefault();
+          move(i, i + (e.key === "ArrowUp" ? -1 : 1), target);
+        };
+        handle.onkeydown = (e): void => onArrow(e, "handle");
+        title.addEventListener("keydown", (e) => {
+          if (e.altKey) onArrow(e, "title");
+          else if (e.key === "Enter" && !e.isComposing) e.preventDefault(); // not a submit
+        });
+        attachStepDrag({ handle, row, siblings: () => rows, clamp: (to) => clampTo(i, to), onDrop: (to) => move(i, to, "handle") });
+
+        if (focusAfter && focusAfter.index === i && focusAfter.target !== "add") {
+          (focusAfter.target === "handle" ? handle : title).focus();
+        }
+      });
+
+      const addRow = wrap.createDiv({ cls: "marktodo-steps-add" });
+      const input = addRow.createEl("input", { type: "text", attr: { placeholder: "Add step", "aria-label": "Add step" } });
+      input.value = this.pendingStep;
+      input.oninput = (): void => { this.pendingStep = input.value; };
+      const button = addRow.createEl("button", { text: "Add step" });
+      const add = (): void => {
+        const text = input.value.trim();
+        if (!text) return;
+        // A new step is open, so it goes after the open steps, above checked ones.
+        this.steps.splice(this.steps.filter((s) => !s.done).length, 0, { text, done: false });
+        this.pendingStep = "";
+        focusAfter = { index: 0, target: "add" };
+        render();
+      };
+      button.onclick = add;
+      input.onkeydown = (e): void => {
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); add(); }
+      };
+      if (focusAfter?.target === "add") input.focus();
+      focusAfter = null;
+    };
+    render();
   }
 
   /** One label-and-control row of the field grid (the todo editor's shape). */
@@ -352,6 +452,8 @@ class CaptureModal extends Modal {
       status: this.status,
       priority: this.priorityTouched ? this.priority : undefined,
       due: this.dueTouched ? this.due : undefined,
+      // Text left in "Add step" counts as one more step rather than being lost.
+      steps: this.pendingStep.trim() ? [...this.steps, { text: this.pendingStep, done: false }] : this.steps,
     });
     if (line === null) {
       this.submitted = false;

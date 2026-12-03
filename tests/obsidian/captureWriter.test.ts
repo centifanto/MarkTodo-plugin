@@ -56,3 +56,33 @@ describe("capture with a note", () => {
     expect(f.text()).toBe("Existing content\r\n");
   });
 });
+
+describe("capture with steps", () => {
+  it.each([true, false])("writes steps after the note, open first, as plain checkboxes (project=%s)", async (project) => {
+    const f = fixture(project);
+    const line = await f.writer.captureTodo({
+      title: "Fix sink", target: f.file, status: "PROGRESS", note: "Kitchen",
+      steps: [{ text: " Buy part ", done: true }, { text: "Shut water", done: false }, { text: "  ", done: false }],
+    });
+    expect(line).not.toBeNull();
+    expect(f.writes()).toBe(1);
+    expect(f.text()).toContain(`${line}\r\n    Kitchen\r\n    - [ ] Shut water\r\n    - [x] Buy part`);
+    const records = indexFileTodos(f.file.path, f.text(), { projectName: project ? "Capture" : null });
+    const parent = records.find((r) => r.parentLine === null)!;
+    expect(parent.note).toBe("Kitchen");
+    expect(parent.steps.map((s) => [s.text, s.done])).toEqual([["Shut water", false], ["Buy part", true]]);
+    expect(records.filter((r) => r.id !== null)).toHaveLength(1); // steps get no capsule
+  });
+
+  it("checks every step when the todo is created as done", async () => {
+    const f = fixture(true);
+    await f.writer.captureTodo({ title: "Old job", target: f.file, status: "DONE", steps: [{ text: "A", done: false }] });
+    expect(f.text()).toContain("\r\n    - [x] A");
+  });
+
+  it.each(["a\nb", "<!-- mt id=forged01 -->"])("rejects unsafe step titles before writing (%s)", async (text) => {
+    const f = fixture(true);
+    expect(await f.writer.captureTodo({ title: "Call", target: f.file, status: "BACKLOG", steps: [{ text, done: false }] })).toBeNull();
+    expect(f.writes()).toBe(0);
+  });
+});
