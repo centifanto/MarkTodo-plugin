@@ -407,7 +407,7 @@ export class NavView extends ItemView implements DashboardHandle {
     const { pinned, rest } = arrangeProjects(projects, sort);
     if (pinned.length > 0) {
       const children = this.node(body, { key: PINNED_KEY, label: "Pinned", icon: "pin" });
-      if (children) for (const project of pinned) this.projectRow(children, project, projects);
+      if (children) for (const project of pinned) this.safeProjectRow(children, project, projects);
     }
 
     const projectsChildren = this.node(body, {
@@ -428,18 +428,18 @@ export class NavView extends ItemView implements DashboardHandle {
       for (const section of sectionProjects(rest, sort)) {
         if (section.archived) continue;
         if (section.label === null) {
-          for (const project of section.projects) this.projectRow(projectsChildren, project, projects);
+          for (const project of section.projects) this.safeProjectRow(projectsChildren, project, projects);
           continue;
         }
-        const groupChildren = this.groupNode(projectsChildren, section, projects);
-        if (groupChildren) for (const project of section.projects) this.projectRow(groupChildren, project, projects);
+        const groupChildren = this.safeGroupNode(projectsChildren, section, projects);
+        if (groupChildren) for (const project of section.projects) this.safeProjectRow(groupChildren, project, projects);
       }
     }
 
     const archived = sectionProjects(rest, sort).find((s) => s.archived);
     if (archived) {
-      const children = this.groupNode(body, archived, projects);
-      if (children) for (const project of archived.projects) this.projectRow(children, project, projects);
+      const children = this.safeGroupNode(body, archived, projects);
+      if (children) for (const project of archived.projects) this.safeProjectRow(children, project, projects);
     }
 
     this.syncActive();
@@ -534,6 +534,32 @@ export class NavView extends ItemView implements DashboardHandle {
     return open ? parent.createDiv({ cls: "marktodo-nav-children" }) : null;
   }
 
+  /**
+   * One group or project row that fails is logged and skipped, never allowed
+   * to stop the rows after it from drawing. A group whose header failed still
+   * gets a container, so its projects are not lost with it.
+   */
+  private safeGroupNode(
+    parent: HTMLElement,
+    section: ProjectSection<NavProject>,
+    all: readonly NavProject[],
+  ): HTMLElement | null {
+    try {
+      return this.groupNode(parent, section, all);
+    } catch (error) {
+      console.error(`MarkTodo: could not draw group "${section.label ?? ""}"`, error);
+      return parent.createDiv({ cls: "marktodo-nav-children" });
+    }
+  }
+
+  private safeProjectRow(parent: HTMLElement, project: NavProject, all: readonly NavProject[]): void {
+    try {
+      this.projectRow(parent, project, all);
+    } catch (error) {
+      console.error(`MarkTodo: could not draw project "${project.path}"`, error);
+    }
+  }
+
   private projectRow(parent: HTMLElement, project: NavProject, all: readonly NavProject[]): void {
     this.row(parent, {
       label: project.name,
@@ -550,7 +576,18 @@ export class NavView extends ItemView implements DashboardHandle {
   private moreButton(parent: HTMLElement, label: string, onMenu: (evt: MouseEvent) => void): void {
     parent.addClass("has-more");
     const more = parent.createSpan({ cls: "marktodo-nav-more", attr: { role: "button", "aria-label": label } });
-    setIcon(more, "more-horizontal");
+    // Lucide's current name first, then its old one, then plain text. An icon
+    // call must never throw here: this runs on every group and project row, so
+    // one failure used to stop the whole tree after the first group.
+    for (const icon of ["ellipsis", "more-horizontal"]) {
+      try {
+        setIcon(more, icon);
+      } catch (error) {
+        console.error(`MarkTodo: icon "${icon}" failed`, error);
+      }
+      if (more.childElementCount > 0) break;
+    }
+    if (more.childElementCount === 0) more.setText("…");
     more.addEventListener("click", (evt) => {
       evt.stopPropagation();
       onMenu(evt);
