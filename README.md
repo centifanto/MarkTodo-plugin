@@ -1,100 +1,52 @@
-![MarkTodo: Markdown todos, designed for mobile. Three panes, six statuses, your own files](docs/marktodo-banner.png)
+![MarkTodo: Markdown todos, designed for mobile. Three panes, six statuses, your own files](docs/marktodo-banner-wide.png)
 
-[marktodo.com](https://marktodo.com)
+[![Discord: Questions/Feedback](https://img.shields.io/badge/Discord-Questions%2FFeedback-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/eHsN3wxHv6)
+[![X: Updates/Releases](https://img.shields.io/badge/X-Updates%2FReleases-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/marktodoapp)
+[![Docs: Guides/References](https://img.shields.io/badge/Docs-Guides%2FReferences-9A87E8?style=for-the-badge&logo=readthedocs&logoColor=white)](https://marktodo.com/docs)
 
 MarkTodo keeps your todos as plain checkboxes in the notes you already keep: an
 Obsidian plugin, and a standalone Android app over the same `.md` files.
 
-MarkTodo comes out of a long frustration with the lack of native todo management
-in Obsidian, and with the other popular plugins being just too heavy and too much
-of a deviation from the .md syntax. Happy they exist, and plenty of people use
-them. This is just something different, for anyone who has tried just about every
-non-Obsidian tool (Todoist, for example) and had given up, and for whom cutting
-and pasting the todos in Obsidian by hand was getting unmanageable.
+MarkTodo comes out of a long frustration with managing todos in Obsidian.
+Native checkboxes are too basic, and cutting and pasting todos between notes by
+hand stops working once there are enough of them. It's for anyone who has tried
+a separate todo app (Todoist, for example) and wants their todos back in their
+notes. Two things guide it: todos stay true Markdown, so if you remove the
+plugin they are still ordinary checkboxes, and the phone gets a clean UI built
+for it, because that's where most todos get checked off.
 
-Most of the current todo plugins are one of two things: either 1. too complicated
-and heavy, and deviating from true Markdown (the litmus test being, if you remove
-the plugin do your todos return to normal Markdown boxes?), or 2. a janky,
-complicated mobile UI, which is so important these days, as we live in a mobile
-world.
+## Mobile
 
-Last thing: three additional statuses, along with new verbiage for the default
-three, augment the .md syntax. Together they make this system the right balance,
-without being too basic (native Obsidian) or too complicated.
-
-```
-[ ]  Backlog
-[>]  Warming
-[-]  Paused
-[/]  Doing
-[!]  Blocked
-[x]  Done
-```
-
-**Warming** doesn't exist in any other tool. It is the decision that something is
-next, made once and written into the file instead of faked with a tag or a due
-date. **Blocked** and **Paused** stay separate, because "someone else stopped
-this" and "I stopped this" are not the same thing, and every tool that collapses
-them into one "on hold" loses the only distinction that matters.
-
-The first three are the ones you plan with; the last three mean work is live.
-Every list and board runs in that order, headed **Plan** and **Active**, and one
-row of segments narrows any view to a phase, or to Doing alone, when all you want
-on screen is what you are actually working on.
-
-The plugin itself, running in full on a phone:
+The plugin is designed for mobile. On mobile it starts in **Lightweight mode**:
+managed checkboxes, the todo trigger and archive filing keep working, while the
+dashboard and boards are off so Obsidian stays quick.
+To run the full plugin on a device, go to Settings → MarkTodo → On this device,
+shown below. To move Kanban cards between columns by touch, turn on Settings →
+Enable kanban drag on mobile.
 
 ![Five phone screens side by side: the dashboard with todos under their status headings, a project's todo list, the todo editor showing status and priority and due date, a Kanban board one column at a time, and the underlying Markdown note](docs/screenshots/plugin-mobile-row.png)
 
-## What's different
+**Android app.** There is also a standalone Android app that reads and writes
+the same `.md` files. Projects, the todo list and the todo editor sit in three
+panes you swipe between, built for one-handed use. Available on
+[Google Play](https://play.google.com/store/apps/details?id=com.marktodo.app).
+While Lightweight mode is on, opening the dashboard points you to the app, as
+does a pop-up the first time.
 
-**A todo is a line, not a note.** Nearly everything that manages todos in
-Obsidian assumes an item is its own note, Bases and the plugins built around it
-included. "Reorder 12 oz valve bags" does not need a note. Here a todo is one
-checkbox line in a note you already have: a project is any note with
-`marktodo: true` in its frontmatter, and its todos are the checkboxes inside it,
-so a Green Coffee Sourcing note holds "Sample-roast the three Huila lots" and the
-rest. Todos that belong to no project are loose todos: they stay in whatever note
-you wrote them in, and the Inbox gathers them into one view.
-
-**No database.** Your Markdown is the whole store. Lists, boards and the
-dashboard are views rendered from the notes, not from an index kept on the side,
-and anything that outlives a restart is written into the note. The one part that
-looks like a database is the id on a managed todo, and it is an ordinary HTML
-comment at the end of the line:
-
-```markdown
-- [ ] Reorder 12 oz valve bags @high <!-- mt id=aB3xK9Qz -->
-```
-
-Nothing renders it: Live Preview hides it, Reading view ignores it as the comment
-it is, and any other Markdown app shows a checkbox with its text. Remove
-MarkTodo and that line is still a todo, just without the statuses and dates
-built on top of it.
-
-**A real standalone Android app.** Almost every todo plugin for Obsidian is a
-plugin and nothing else. The handful with a mobile story are just the desktop
-plugin shrunk onto a phone: all sidebars, dense panels and hover menus.
-MarkTodo's app is a real app in its own right, built for the phone it runs on,
-reading and writing the same `.md` files under the same grammar. **And three
-panes that slide instead of stacking.** Your projects, your list, and the todo
-you're in sit side by side and slide. The list never disappears, and you never
-press Back to work out where you are.
+An iOS app is possible if there is enough interest. It needs a $100-a-year Apple
+developer account, a Mac to compile and sign it, and iOS testers. If you'd use
+it, say so on [Discord](https://discord.gg/eHsN3wxHv6).
 
 ![The MarkTodo Android app: projects down the left, a project's todos in the middle, and the open todo's editor on the right, all three panes visible at once](docs/screenshots/app-three-panes.png)
 
-That is one screen, not three. Pick a project on the left and the middle updates;
-open a todo and the editor slides in beside the list rather than over it. On a
-phone the panes are one swipe apart, so the same layout works with one thumb.
-Everything in that shot is plain Markdown in an Obsidian vault, read and written
-under the same grammar this plugin uses.
+## Todos
 
-The app is in closed testing on
-[Google Play](https://play.google.com/store/apps/details?id=com.marktodo.app).
+A todo is a line, not a note: one checkbox in a note you already have.
 
-## The format
+### Statuses
 
-The checkbox glyph is the canonical status:
+MarkTodo renames the default three statuses and adds three more. The checkbox
+glyph is the status, and a project note keeps one section per status:
 
 | Glyph | Status | Section heading |
 |-------|--------|-----------------|
@@ -105,7 +57,20 @@ The checkbox glyph is the canonical status:
 | `[!]` | Blocked | `## Blocked` |
 | `[x]` | Done | `## Done` |
 
-Everything else is optional, inline text appended to the todo:
+This set of statuses is unique to MarkTodo. It came out of many years of using
+and testing other task management tools.
+
+- **Warming** is the decision that something is next, made once and written
+  into the file instead of faked with a tag or a due date.
+- **Blocked** and **Paused** stay separate, because "someone else stopped this"
+  and "I stopped this" are not the same thing.
+- **Plan** and **Active**: Backlog, Warming and Paused are for planning; Doing,
+  Blocked and Done are active work. Lists and boards group them under these two
+  headings.
+
+### Dates and priority
+
+Beyond the status, everything is optional inline text appended to the todo:
 
 - `due @ 2026-09-20` sets a due date
 - `done @ 2026-09-17 14:30` is set automatically when a todo is marked done,
@@ -114,92 +79,73 @@ Everything else is optional, inline text appended to the todo:
 - `@urgent`, `@high`, `@low` set inline priority, one of three (aliases
   `@pu`, `@ph`, `@pl`)
 
-Dates are normalized on save (`due @ 2026-9-1` becomes `due @ 2026-09-01`),
-and every write is round-trip safe: a todo's surrounding text is never
-touched, and a write aborts rather than risk dropping a todo.
+Dates are normalized on save (`due @ 2026-9-1` becomes `due @ 2026-09-01`).
+Writes never touch a todo's surrounding text, and a write aborts rather than
+risk dropping a todo.
+
+### Steps
+
+Add steps in the **Steps** section of the New todo dialog or of an open todo,
+or indent plain Markdown checkboxes beneath it:
+
+```markdown
+- [ ] Install sink <!-- mt id=parent01 -->
+    - [ ] Buy fittings
+    - [x] Measure cabinet
+```
+
+Drag a step by its grip to reorder it, or focus the grip and use the arrow keys
+(Alt+arrows while editing a step's text). Checking a step moves it to the bottom;
+unchecking it moves it back to the end of the open steps. Open steps always stay
+above checked ones.
+
+Steps have text and a checkbox only. They stay inside the parent and do not appear
+on boards, in Agenda, or in project counts. Search shows matching steps beneath
+their parent; selecting one opens the parent's steps. Parent rows and cards
+show step progress. Checking every step does not automatically complete the
+parent. Completing the parent checks all of its steps in the same write that moves
+the entire indented block into Done. Reopening the parent leaves its steps checked.
+
+A parent and its steps move together. Deleting a parent also deletes its steps.
+Blank lines or dedented text end a step block. Other Markdown headings remain
+ordinary headings; projects use one set of status sections.
+
+### No database
+
+Lists, boards and the dashboard are built from your notes, and anything that
+needs to persist is written into the note. A managed todo carries an ID in an
+HTML comment at the end of the line, the **capsule**:
+
+```markdown
+- [ ] Reorder 12 oz valve bags @high <!-- mt id=aB3xK9Qz -->
+```
+
+Live Preview hides it, Reading view ignores it, and other Markdown apps show a
+normal checkbox. Remove MarkTodo and the line is still a todo.
 
 ## Projects
 
-A todo is meant to end up in a project. Any todo not filed under one shows up in
-the Inbox, which is a view, not a note, so there's nothing to create or clean
-up. Projects, in-progress work, priorities and due dates are all just
-different views over the same Markdown.
+A project is any note with `marktodo: true` in its frontmatter, and its todos
+are the checkboxes inside it.
+
+A todo is meant to end up in a project. Any todo not filed under one stays in
+the note you wrote it in and shows up in the Inbox, which is a view, not a note,
+so there's nothing to create or clean up. Projects, in-progress work, priorities
+and due dates are all views over the same Markdown.
+
+A project is **pinned** with `marktodo-pinned: true` in its note, which moves it
+to the top of the dashboard. The pin lives in the note, so it carries over to
+the app and survives a rename.
 
 ![The MarkTodo dashboard in Obsidian: projects listed down the left, todos grouped under their status headings in the main pane](docs/screenshots/plugin-dashboard.png)
 
 ![A project as a Kanban board: one column per status, from Backlog through Done, with todo cards in each](docs/screenshots/plugin-kanban.png)
 
-## Narrowing a view
-
-Every list and board carries one collapsible bar, and collapsed it still says
-what it is doing: `List | All | 0 filters | Manual | Status`. A control that
-hides itself leaves you guessing why a list is short.
-
-- **Phase segments** (All, Plan, Active, Doing) narrow any view to a phase,
-  or to Doing alone when all you want on screen is what you are working on.
-- **Filters** by project, tag, priority, or whether a todo is managed.
-- **Sort** within each status: Manual, Due, Priority or Title. Manual means
-  file order and is the only sort a drag can write back, so choosing another
-  turns drag-to-reorder off rather than writing an order nothing on screen
-  reflects.
-- **Group** Agenda's segments by date, project, priority or status.
-
-**Agenda** leads with whatever is overdue, in a band of its own, whatever the
-sort or grouping, with **Pull forward** to move those todos to today. It is
-what is late plus what is due now, which is why it is not called Today. Its three
-segments (Agenda, Upcoming, Reminders) each remember their own sort, grouping
-and folds, because they are three different questions.
-
-**Done** is always most-recently-completed first, whatever sort is set, because
-every other order over finished work answers a question nobody asks. For the
-same reason, a Done row can't be dragged to reorder. Every section stops at 20 rows
-with a **Show 20 more** button; the heading still counts the whole section.
-
-A project is **pinned** with `marktodo-pinned: true` in its note, which lifts it
-to the top of the dashboard. Because the pin lives in the note, it crosses to
-the app and survives a rename.
-
-## Appearance
-
-MarkTodo follows your Obsidian theme. Backgrounds, text and borders are your
-theme's, in whatever light or dark you run. There is no MarkTodo theme to switch
-to, and nothing to fall out of step with the vault around it.
-
-Two things are MarkTodo's own. **The six status colours are fixed** (Backlog
-neutral, Warming yellow, Doing blue, Blocked red, Paused purple, Done green),
-because a status should mean one thing in every vault and look the same in every
-vault too. And **one accent**, which colours selection, links and buttons inside
-MarkTodo's panes: any Flexoki hue, or Obsidian's own.
-
-### Why Flexoki
-
-[Flexoki](https://stephango.com/flexoki) is an inky palette by Steph Ango,
-Obsidian's own CEO, drawn from analog inks and warm shades of paper, and it is
-built for exactly the job six status colours have to do. Its own goal is to be
-"calibrated for legibility and perceptual balance across devices", which is the
-difference between a palette that looks good on a swatch and one you can read
-all day.
-
-That matters here because these colours are not decoration. A status glyph is a
-small mark you scan past hundreds of times, so the palette has to stay quiet:
-Flexoki's hues are muted and slightly warm rather than saturated, and six of
-them can share a list without any one shouting over the others. Each hue is
-also a full ramp with a step chosen for light backgrounds and another for dark,
-so a status stays legible on paper-white and on true black without being tuned
-twice. MarkTodo takes Flexoki's 600 in light and 400 in dark, exactly as that
-palette prescribes for coloured text.
-
-The dashboard opens in the left sidebar by default; Settings offers the right
-sidebar, a pane at the left of the main area, or the main area itself. Text
-size is a multiplier on your theme's sizes, so your theme and zoom still decide
-the baseline.
-
 ## Making todos
 
-A plain checkbox is already a todo. A **managed** todo also carries a hidden
-comment such as `<!-- mt id=aB3xK9Qz -->`, the **capsule**. MarkTodo generates the
-eight-character ID to track the todo through edits and moves and give it any of
-the six statuses.
+A plain checkbox is already a todo. A **managed** todo also has a capsule (see
+[No database](#no-database)), which lets MarkTodo track it through edits and
+moves and give it any of the six statuses.
 
 - **Type `mtodo`** at the end of any line, after a space (`Buy milk mtodo`).
   A pop-up offers **Create todo here** (Enter picks it), **Open todo editor**
@@ -218,22 +164,44 @@ the six statuses.
   - **Open todos as a Kanban board**, **Toggle one or two dashboard columns**
   - **Move completed todos to bottom (current note)**
 
-MarkTodo sets no default hotkeys, so it never clashes with yours. Assign any of
-these in Settings → Hotkeys.
+MarkTodo sets no default hotkeys. Assign any of these in Settings → Hotkeys.
 
 ![The todo editor: a todo's text, status, project, priority, due date and reminder on one panel](docs/screenshots/plugin-todo-editor.png)
 
-## The plugin on a phone or tablet
+## Views
 
-On phones and tablets MarkTodo starts in **Lightweight mode**: managed
-checkboxes, the todo trigger and archive filing keep working, while the dashboard
-and boards are off so Obsidian stays quick. To run the full plugin on a device,
-go to Settings → MarkTodo → On this device. That is the plugin in the phone
-screens above. Boards stay usable there: turn on Settings → Enable kanban drag on
-mobile to move cards between columns with a thumb.
+Every list and board has one collapsible bar that shows its current settings
+even when collapsed: `List | All | 0 filters | Manual | Status`.
 
-While Lightweight mode is on, opening the dashboard points you at the Android app
-instead, as does a pop-up the first time. Settings keeps a link to it too.
+- **Phase segments** (All, Plan, Active, Doing) narrow any view to a phase,
+  or to Doing alone.
+- **Filters** by project, tag, priority, or whether a todo is managed.
+- **Sort** within each status: Manual, Due, Priority or Title. Manual is file
+  order and the only sort that drag-to-reorder works with.
+- **Group** Agenda's segments by date, project, priority or status.
+
+**Agenda** shows overdue todos first, in their own band, with **Pull forward**
+to move them to today. Its three segments (Agenda, Upcoming, Reminders) each
+keep their own sort, grouping and folds.
+
+**Done** is always sorted most recently completed first, and Done rows can't be
+dragged. Every section shows 20 rows with a **Show 20 more** button; the heading
+counts the whole section.
+
+## Appearance
+
+MarkTodo uses your Obsidian theme's backgrounds, text and borders, in light or
+dark. There is no separate MarkTodo theme.
+
+The six status colours are fixed: Backlog neutral, Warming yellow, Doing blue,
+Blocked red, Paused purple, Done green. They come from
+[Flexoki](https://stephango.com/flexoki), using its 600 tones in light mode and
+400 in dark. One **accent** colours selection, links and buttons in MarkTodo's
+panes: any Flexoki hue, or Obsidian's own.
+
+The dashboard opens in the left sidebar by default; Settings offers the right
+sidebar, a pane at the left of the main area, or the main area itself. Text
+size is a multiplier on your theme's sizes.
 
 ## Privacy
 
@@ -274,30 +242,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 ## License
 
 [GNU General Public License, version 3 or later](LICENSE).
-
-### Steps
-
-Add steps in the **Steps** section of the New todo dialog or of an open todo,
-or indent plain Markdown checkboxes beneath it:
-
-```markdown
-- [ ] Install sink <!-- mt id=parent01 -->
-    - [ ] Buy fittings
-    - [x] Measure cabinet
-```
-
-Drag a step by its grip to reorder it, or focus the grip and use the arrow keys
-(Alt+arrows while editing a step's text). Checking a step moves it to the bottom;
-unchecking it moves it back to the end of the open steps. Open steps always stay
-above checked ones.
-
-Steps have text and a checkbox only. They stay inside the parent and do not appear
-on boards, in Agenda, or in project counts. Search shows matching steps beneath
-their parent; selecting one opens the parent's steps. Parent rows and cards
-show step progress. Checking every step does not automatically complete the
-parent. Completing the parent checks all of its steps in the same write that moves
-the entire indented block into Done. Reopening the parent leaves its steps checked.
-
-A parent and its steps move together. Deleting a parent also deletes its steps.
-Blank lines or dedented text end a step block. Other Markdown headings remain
-ordinary headings; projects use one set of status sections.
