@@ -474,7 +474,8 @@ export class NavView extends ItemView implements DashboardHandle {
     el.createSpan({ cls: "marktodo-nav-label", text: opts.label });
     if (opts.alert) el.createSpan({ cls: "marktodo-nav-alert", attr: { "aria-label": "Something is overdue" } });
     if (opts.count) el.createSpan({ cls: "marktodo-nav-count", text: String(opts.count) });
-    if (opts.onMenu) this.moreButton(el, `${opts.label} options`, opts.onMenu);
+    // Selecting is the row's job, so it is wired before anything optional: a
+    // menu button that fails must never leave a row you can't click.
     const choose = (): void => this.select(opts.selection);
     el.addEventListener("click", choose);
     el.addEventListener("keydown", (e) => {
@@ -484,6 +485,10 @@ export class NavView extends ItemView implements DashboardHandle {
       }
     });
     if (opts.onMenu) el.addEventListener("contextmenu", opts.onMenu);
+    // Not `moreButton`: on some setups a property by that name lands on the
+    // view instance (Obsidian's base view, most likely) and hides the method,
+    // which threw "this.moreButton is not a function" on every row.
+    if (opts.onMenu) this.addRowMenuButton(el, `${opts.label} options`, opts.onMenu);
     return el;
   }
 
@@ -505,7 +510,7 @@ export class NavView extends ItemView implements DashboardHandle {
     el.createSpan({ cls: "marktodo-nav-label", text: opts.label });
     if (opts.count) el.createSpan({ cls: "marktodo-nav-count", text: String(opts.count) });
     if (opts.onMenu) {
-      this.moreButton(el, `${opts.label} options`, opts.onMenu);
+      this.addRowMenuButton(el, `${opts.label} options`, opts.onMenu);
       el.addEventListener("contextmenu", opts.onMenu);
     }
     el.addEventListener("click", () => this.saveNav({ collapsed: toggleSection(collapsed, opts.key) }));
@@ -528,7 +533,7 @@ export class NavView extends ItemView implements DashboardHandle {
     // Archived is a view of a flag, not a group you can rename.
     if (!section.archived) {
       const onMenu = (evt: MouseEvent): void => this.groupMenu(label, all, evt);
-      this.moreButton(el, `${label} options`, onMenu);
+      this.addRowMenuButton(el, `${label} options`, onMenu);
       el.addEventListener("contextmenu", onMenu);
     }
     return open ? parent.createDiv({ cls: "marktodo-nav-children" }) : null;
@@ -573,21 +578,10 @@ export class NavView extends ItemView implements DashboardHandle {
   }
 
   /** A hover-revealed "…" that opens the same menu as right-click. */
-  private moreButton(parent: HTMLElement, label: string, onMenu: (evt: MouseEvent) => void): void {
+  private addRowMenuButton(parent: HTMLElement, label: string, onMenu: (evt: MouseEvent) => void): void {
     parent.addClass("has-more");
     const more = parent.createSpan({ cls: "marktodo-nav-more", attr: { role: "button", "aria-label": label } });
-    // Lucide's current name first, then its old one, then plain text. An icon
-    // call must never throw here: this runs on every group and project row, so
-    // one failure used to stop the whole tree after the first group.
-    for (const icon of ["ellipsis", "more-horizontal"]) {
-      try {
-        setIcon(more, icon);
-      } catch (error) {
-        console.error(`MarkTodo: icon "${icon}" failed`, error);
-      }
-      if (more.childElementCount > 0) break;
-    }
-    if (more.childElementCount === 0) more.setText("…");
+    setIcon(more, "more-horizontal");
     more.addEventListener("click", (evt) => {
       evt.stopPropagation();
       onMenu(evt);
