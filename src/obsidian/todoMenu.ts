@@ -1,5 +1,5 @@
 /**
- * The shared todo action menu (set status / priority / due / convert), used by
+ * The shared todo action menu (set status / priority / due / manage), used by
  * the list view, the board cards, and Today. Extracted so there's one
  * definition driving the Writer.
  */
@@ -148,7 +148,7 @@ export function openTodoMenu(
     menu.addSeparator();
     menu.addItem((i) =>
       i
-        .setTitle("Convert to MarkTodo")
+        .setTitle("Manage")
         .setIcon("badge-check")
         .onClick(() => void writer.adopt(todo)),
     );

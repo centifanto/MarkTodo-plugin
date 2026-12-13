@@ -5,7 +5,7 @@
  *  - Loose todos: managed todos in ordinary notes, grouped by note.
  *  - Unmanaged:   plain checkboxes with no id, in ANY note — ordinary notes and
  *                 project notes alike (project ones are marked), grouped by
- *                 note, each one click from Adopt (optional, setting-gated).
+ *                 note, each one click from Manage (optional, setting-gated).
  *                 A project note gains id-less todos when something without
  *                 MarkTodo writes to it (another device, a sync client, a
  *                 script); this is where they surface.

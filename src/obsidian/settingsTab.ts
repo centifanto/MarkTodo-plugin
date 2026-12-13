@@ -180,7 +180,7 @@ export class MarkTodoSettingTab extends PluginSettingTab {
         },
         {
           name: "Show unmanaged checkboxes in the Inbox",
-          desc: "List plain checkboxes (no MarkTodo id) from any note, project notes included, at the bottom of MarkTodo Inbox, each with a one-click Adopt.",
+          desc: "List plain checkboxes (no MarkTodo ID) from any note, project notes included, at the bottom of MarkTodo Inbox, each with a one-click Manage.",
           render: (setting) => {
             setting.addToggle((toggle) =>
               toggle.setValue(settings.inboxShowUnmanaged).onChange((value) => {
@@ -206,10 +206,10 @@ export class MarkTodoSettingTab extends PluginSettingTab {
             });
           },
         },
-        // Default status — applied to new / adopted todos.
+        // Default status — applied to new / managed todos.
         {
           name: "Default status",
-          desc: "Status applied to new and adopted todos.",
+          desc: "Status applied to new and managed todos.",
           render: (setting) => {
             setting.addDropdown((dropdown) => {
               for (const status of STATUS_ORDER) {
@@ -344,7 +344,7 @@ export class MarkTodoSettingTab extends PluginSettingTab {
         },
         {
           name: "Open todo editor after capture",
-          desc: "After the trigger creates a todo, open the todo editor on it. Off: just convert the line.",
+          desc: "After the trigger creates a todo, open the todo editor on it. Off: just create the todo.",
           render: (setting) => {
             setting.addToggle((toggle) =>
               toggle.setValue(settings.openEditorAfterCapture).onChange((value) => {

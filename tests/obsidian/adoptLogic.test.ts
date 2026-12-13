@@ -91,9 +91,9 @@ describe("planAdopt", () => {
 describe("adoptSummary", () => {
   it("says what happened, or null", () => {
     expect(adoptSummary({ adopted: 0, retagged: 0 })).toBeNull();
-    expect(adoptSummary({ adopted: 1, retagged: 0 })).toBe("adopted 1 todo");
-    expect(adoptSummary({ adopted: 3, retagged: 0 })).toBe("adopted 3 todos");
-    expect(adoptSummary({ adopted: 2, retagged: 1 })).toBe("adopted 2 todos and gave 1 copied todo a new id");
-    expect(adoptSummary({ adopted: 0, retagged: 2 })).toBe("gave 2 copied todos a new id");
+    expect(adoptSummary({ adopted: 1, retagged: 0 })).toBe("managed 1 todo");
+    expect(adoptSummary({ adopted: 3, retagged: 0 })).toBe("managed 3 todos");
+    expect(adoptSummary({ adopted: 2, retagged: 1 })).toBe("managed 2 todos and gave 1 copied todo a new ID");
+    expect(adoptSummary({ adopted: 0, retagged: 2 })).toBe("gave 2 copied todos a new ID");
   });
 });

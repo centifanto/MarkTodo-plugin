@@ -502,7 +502,7 @@ export class ListPane {
     });
   }
 
-  /** Inbox: loose todos by note, then unmanaged checkboxes with Adopt. */
+  /** Inbox: loose todos by note, then unmanaged checkboxes with Manage. */
   private renderInbox(): void {
     const { settings } = this.plugin;
     // Every note, not just loose ones: Unmanaged lists project notes' id-less
@@ -543,7 +543,7 @@ export class ListPane {
     });
   }
 
-  /** The Inbox's "Adopt all" on one note. */
+  /** The Inbox's "Manage all" on one note. */
   private async adoptNote(path: string): Promise<void> {
     const file = this.plugin.app.vault.getAbstractFileByPath(path);
     if (!(file instanceof TFile)) return;

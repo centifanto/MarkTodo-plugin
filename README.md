@@ -175,7 +175,7 @@ the app and survives a rename.
 ## Making todos
 
 A plain checkbox is already a todo. A **managed** todo also has a capsule (see
-[No database](#no-database)), which lets MarkTodo track it through edits and
+[No database](#no-database)), which lets MarkTodo follow it through edits and
 moves and give it any of the six statuses.
 
 - **Type `mtodo`** at the end of any line, after a space (`Buy milk mtodo`).
@@ -184,15 +184,15 @@ moves and give it any of the six statuses.
   list item becomes a managed todo; an existing checkbox keeps its status.
   Change the trigger in Settings → Inline todo trigger.
 - **Commands** (Command palette):
-  - **Convert current line to managed todo**
-  - **Adopt all todos in current note**: manages every plain checkbox in it
-  - **Adopt all todos in project notes**: the same, across every project note
+  - **Manage current line**: makes the line a managed todo
+  - **Manage all todos in current note**: manages every plain checkbox in it
+  - **Manage all todos in project notes**: the same, across every project note
   - **Insert managed todo at cursor**
   - **Edit todo at cursor**, also in the editor's right-click menu
   - **Add todo…** opens the todo editor
   - **Send current line to catch-all note**
   - **Create project…** and **Convert note to project** (converting also
-    adopts the note's todos)
+    manages the note's todos)
   - **Open dashboard**, **Show agenda**, **Show todos**, **Show inbox**
   - **Open todos as a Kanban board**, **Toggle one or two dashboard columns**
   - **Move completed todos to bottom (current note)**
@@ -200,14 +200,14 @@ moves and give it any of the six statuses.
 **Unmanaged todos.** A checkbox written by something without MarkTodo
 (another device, a sync client, a script) has no capsule. These show in the
 Inbox under **Unmanaged**, project notes included and marked *project*, each
-with an **Adopt** button and an **Adopt all** per note. Turn the section off in
-Settings → Show unmanaged checkboxes in the Inbox. MarkTodo never adopts on its
-own: two devices doing it at once could give one todo two ids.
+with a **Manage** button and a **Manage all** per note. Turn the section off in
+Settings → Show unmanaged checkboxes in the Inbox. MarkTodo never manages a todo on its
+own: two devices doing it at once could give one todo two IDs.
 
-**Copied todos.** Copying a todo line copies its id, and two todos with one id
-look like one todo to MarkTodo. Adopting a note gives each copy a fresh id. When
+**Copied todos.** Copying a todo line copies its ID, and two todos with one ID
+look like one todo to MarkTodo. Managing a note gives each copy a fresh ID. When
 the copies sit in different notes, the note whose path sorts first keeps the
-original. New ids are always checked against every id in the vault.
+original. New IDs are always checked against every ID in the vault.
 
 MarkTodo sets no default hotkeys. Assign any of these in Settings → Hotkeys.
 

@@ -72,12 +72,12 @@ function plural(n: number, one: string, many: string): string {
 }
 
 /**
- * What an adopt did, as a sentence fragment ("adopted 3 todos and gave 1
- * copied todo a new id"), or null when it did nothing.
+ * What an adopt did, as a sentence fragment ("managed 3 todos and gave 1
+ * copied todo a new ID"), or null when it did nothing.
  */
 export function adoptSummary(r: { adopted: number; retagged: number }): string | null {
   const parts: string[] = [];
-  if (r.adopted > 0) parts.push(`adopted ${plural(r.adopted, "todo", "todos")}`);
-  if (r.retagged > 0) parts.push(`gave ${plural(r.retagged, "copied todo", "copied todos")} a new id`);
+  if (r.adopted > 0) parts.push(`managed ${plural(r.adopted, "todo", "todos")}`);
+  if (r.retagged > 0) parts.push(`gave ${plural(r.retagged, "copied todo", "copied todos")} a new ID`);
   return parts.length > 0 ? parts.join(" and ") : null;
 }

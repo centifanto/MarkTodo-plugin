@@ -37,6 +37,6 @@ describe("generateUniqueId", () => {
   });
 
   it("throws when every draw is taken", () => {
-    expect(() => generateUniqueId(() => true)).toThrow(/no free id/);
+    expect(() => generateUniqueId(() => true)).toThrow(/no free ID/);
   });
 });

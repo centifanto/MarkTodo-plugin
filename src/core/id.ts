@@ -34,5 +34,5 @@ export function generateUniqueId(isTaken: (id: string) => boolean, length = 8): 
     const id = generateId(length);
     if (!isTaken(id)) return id;
   }
-  throw new Error(`MarkTodo: no free id after ${MAX_DRAWS} draws`);
+  throw new Error(`MarkTodo: no free ID after ${MAX_DRAWS} draws`);
 }

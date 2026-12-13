@@ -61,13 +61,13 @@ export interface MarkTodoSettings {
    * special rules.
    */
   catchAllPath: string;
-  /** Show the Unmanaged section (plain checkboxes, one-click Convert) in the MarkTodo Inbox. */
+  /** Show the Unmanaged section (plain checkboxes, one-click Manage) in the MarkTodo Inbox. */
   inboxShowUnmanaged: boolean;
   /** Where the todo editor's destination starts: a project (last used) or today's daily note. */
   captureDestination: "project" | "daily";
   /** The project most recently captured into (preselected when destination = project). */
   lastCaptureProject: string;
-  /** Status applied to new / adopted todos. */
+  /** Status applied to new / managed todos. */
   defaultStatus: Status;
   /**
    * What the due date's "Next week" quick pick means: `null` = in 7 days, or a

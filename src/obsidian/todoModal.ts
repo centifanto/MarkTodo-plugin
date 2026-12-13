@@ -2,7 +2,7 @@
  * Todo detail modal: opens when a todo title is clicked
  * in the list / board / Today. It surfaces the structured fields — status,
  * priority, due, project — in a fuller form than the quick status-icon Menu,
- * plus navigation ("Open note") and the convert action.
+ * plus navigation ("Open note") and the Manage action.
  *
  * Layout: title, note, then one label-and-control grid. It draws its own rows
  * rather than Obsidian `Setting`s — a settings row is built for a settings tab
@@ -615,8 +615,8 @@ class TodoModal extends Modal {
 
     if (this.todo.id === null) {
       new ButtonComponent(bar)
-        .setButtonText("Convert")
-        .setTooltip("Convert to MarkTodo — no ID yet, so this todo isn't tracked")
+        .setButtonText("Manage")
+        .setTooltip("Manage: give this todo an ID so MarkTodo manages it")
         .onClick(() => {
           void this.plugin.writer.adopt(this.todo);
           this.close();

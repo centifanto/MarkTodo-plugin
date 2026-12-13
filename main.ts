@@ -252,7 +252,7 @@ export default class MarkTodoPlugin extends Plugin {
 
     this.addCommand({
       id: "convert-line",
-      name: "Convert current line to managed todo",
+      name: "Manage current line",
       editorCallback: (editor: Editor, ctx) => {
         const placement = this.fileKind(ctx.file);
         const todo = parseTodoLine(editor.getLine(editor.getCursor().line));
@@ -327,7 +327,7 @@ export default class MarkTodoPlugin extends Plugin {
             .processFrontMatter(file, (f: Record<string, unknown>) => {
               f[PROJECT_FM_KEY] = true;
             })
-            // A project manages its todos, so converting adopts them too.
+            // A project manages its todos, so converting manages them too.
             .then(() => this.writer.adoptNote(file))
             .then((result) => {
               const did = adoptSummary(result);
@@ -339,8 +339,8 @@ export default class MarkTodoPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: "adopt-note",
-      name: "Adopt all todos in current note",
+      id: "manage-note",
+      name: "Manage all todos in current note",
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile();
         if (!file || file.extension !== "md") return false;
@@ -355,8 +355,8 @@ export default class MarkTodoPlugin extends Plugin {
     });
 
     this.addCommand({
-      id: "adopt-projects",
-      name: "Adopt all todos in project notes",
+      id: "manage-projects",
+      name: "Manage all todos in project notes",
       callback: () => {
         const files = getProjectFiles(this.app).filter((f) => !this.index.isExcluded(f.path));
         void this.writer.adoptProjects(files).then((result) => {

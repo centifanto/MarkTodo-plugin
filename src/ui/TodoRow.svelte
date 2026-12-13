@@ -24,7 +24,7 @@
     /** `anchor` is the clicked row / card, so the editor can open over it. */
     onOpenTodo?: (todo: TodoRecord, anchor?: Element) => void;
     onReveal?: (todo: TodoRecord) => void;
-    /** When set, unmanaged rows show a one-click Adopt button (Inbox view). */
+    /** When set, unmanaged rows show a one-click Manage button (Inbox view). */
     onAdopt?: (todo: TodoRecord) => void;
   } = $props();
 
@@ -114,12 +114,12 @@
   {#if onAdopt && todo.id === null}
     <button
       class="marktodo-convert"
-      title="Adopt: give this todo an id so MarkTodo tracks it"
+      title="Manage: give this todo an ID so MarkTodo manages it"
       onclick={(e) => {
         e.stopPropagation();
         onAdopt?.(todo);
       }}
-    ><span class="marktodo-convert-icon" use:icon={"badge-check"}></span>Adopt</button>
+    ><span class="marktodo-convert-icon" use:icon={"badge-check"}></span>Manage</button>
   {/if}
   {#if onReveal}
     <span

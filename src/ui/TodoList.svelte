@@ -73,9 +73,9 @@
     onOpenTodo?: (todo: TodoRecord, anchor?: Element) => void;
     onReveal?: (todo: TodoRecord) => void;
     onOpenNote?: (file: string) => void;
-    /** When set, unmanaged rows get an Adopt button (Inbox). */
+    /** When set, unmanaged rows get a Manage button (Inbox). */
     onAdopt?: (todo: TodoRecord) => void;
-    /** When set, a note group with several unmanaged todos gets "Adopt all". */
+    /** When set, a note group with several unmanaged todos gets "Manage all". */
     onAdoptNote?: (file: string) => void;
     /**
      * When set, status groups get a "+" that adds a todo with that status.
@@ -265,9 +265,9 @@
           {#if onAdoptNote && group.file && group.todos.filter((t) => t.id === null).length > 1}
             <button
               class="marktodo-adopt-note"
-              title="Give every unmanaged todo in this note an id"
+              title="Give every unmanaged todo in this note an ID"
               onclick={() => onAdoptNote?.(group.file!)}
-            >Adopt all</button>
+            >Manage all</button>
           {/if}
         </div>
       {/if}
