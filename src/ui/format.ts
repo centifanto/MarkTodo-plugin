@@ -3,8 +3,8 @@
  * persisted). The stored `displayText` keeps everything inline; for the
  * UI we drop the `due @ …` token (shown as a pill instead) and the priority
  * token (shown as an icon), and hide the bookkeeping tokens — `done @` (the
- * glyph already says done) and the companion app's `notify @ … HH:MM` /
- * `delete-after @ Nd`. PURE — never touches storage.
+ * glyph already says done), the `every @` repeat rule (shown as an icon) and the
+ * companion app's `notify @ … HH:MM` / `delete-after @ Nd`. PURE — never touches storage.
  *
  * Links stay LINKS. A todo's text is ordinary markdown, so `[[a note]]`,
  * `[label](https://…)` and a bare URL all mean what they mean everywhere else
@@ -15,6 +15,7 @@
  */
 import { stripPriorityTokens } from "../core/priority";
 import { DATE_SRC, TIME_SRC } from "../core/dates";
+import { stripRecurrence } from "../core/recurrence";
 
 const DUE_RE = new RegExp(`\\s*due\\s*@\\s*${DATE_SRC}`);
 // The time is optional: stamps written before `done @` carried one are bare dates.
@@ -50,7 +51,7 @@ export type TitleSegment =
 
 /** The tokens that are shown by another control, removed. */
 function stripTokens(displayText: string): string {
-  return stripPriorityTokens(displayText)
+  return stripRecurrence(stripPriorityTokens(displayText))
     .replace(DUE_RE, "")
     .replace(DONE_RE, "")
     .replace(NOTIFY_RE, "")

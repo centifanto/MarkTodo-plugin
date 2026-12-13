@@ -48,6 +48,8 @@ import type MarkTodoPlugin from "../../main";
 import { THEME_CLASS } from "./themeStyles";
 import { anchorBox, anchorModal, type ModalAnchor } from "./modalAnchor";
 import { buildDueControl } from "./dueField";
+import { buildRepeatControl } from "./repeatField";
+import { type Recurrence, recurrenceOf } from "../core/recurrence";
 import { type Box } from "./modalAnchorLogic";
 
 const PRIORITY_CHIPS: readonly Priority[] = ["URGENT", "HIGH", "LOW", "NONE"];
@@ -136,6 +138,9 @@ class TodoModal extends Modal {
   /** After a reorder rebuilds the list, put focus back on the moved step. */
   private refocus: { text: string; target: "handle" | "title" } | null = null;
   private stopAnchoring: (() => void) | null = null;
+  /** Redraw the Due and Repeat fields after a write changed them (`setRepeat` may set a due date). */
+  private showDue: ((date: string | null) => void) | null = null;
+  private showRepeat: ((rule: Recurrence | null, due: string | null) => void) | null = null;
 
   constructor(
     private plugin: MarkTodoPlugin,
@@ -180,6 +185,7 @@ class TodoModal extends Modal {
     this.buildStatusField(fields);
     this.buildPriorityField(fields);
     this.buildDueField(fields);
+    this.buildRepeatField(fields);
     this.buildProjectField(fields);
 
     this.buildLocation(contentEl);
@@ -473,7 +479,10 @@ class TodoModal extends Modal {
         chip.onclick = (): void => {
           this.status = st;
           for (const [value, el] of chips) el.toggleClass("is-active", value === st);
-          void this.saveField(() => this.plugin.writer.setStatus(this.todo, st));
+          void this.saveField(() => this.plugin.writer.setStatus(this.todo, st)).then((ok) => {
+            // Completing a repeating todo reopens it: draw what the note now says.
+            if (ok && statusOf(this.todo) !== st) this.build();
+          });
         };
         chips.push([st, chip]);
       }
@@ -504,10 +513,37 @@ class TodoModal extends Modal {
   }
 
   private buildDueField(parent: HTMLElement): void {
-    buildDueControl(this.field(parent, "Due"), {
+    this.showDue = buildDueControl(this.field(parent, "Due"), {
       value: this.todo.due,
       nextWeekDay: this.plugin.settings.nextWeekDay,
-      onChange: (date) => void this.saveField(() => this.plugin.writer.setDue(this.todo, date)),
+      onChange: (date) =>
+        void this.saveField(() => this.plugin.writer.setDue(this.todo, date)).then(() =>
+          this.showRepeat?.(recurrenceOf(this.todo), this.todo.due),
+        ),
+    });
+  }
+
+  /**
+   * The `every @` rule. Starting a repeat with no due date gives the todo its
+   * first date, so Due is redrawn after the write. Completing and stopping is
+   * offered where the todo can be completed.
+   */
+  private buildRepeatField(parent: HTMLElement): void {
+    const canComplete = canSetStatus(placementOf(this.todo), "DONE") && statusOf(this.todo) !== "DONE";
+    this.showRepeat = buildRepeatControl(this.field(parent, "Repeat"), {
+      value: recurrenceOf(this.todo),
+      due: this.todo.due,
+      onChange: (rule) =>
+        void this.saveField(() => this.plugin.writer.setRepeat(this.todo, rule)).then(() => {
+          this.showDue?.(this.todo.due);
+          this.showRepeat?.(recurrenceOf(this.todo), this.todo.due);
+        }),
+      onStop: canComplete
+        ? () =>
+            void this.plugin.writer.completeAndStopRepeating(this.todo).then((ok) => {
+              if (ok) this.close();
+            })
+        : undefined,
     });
   }
 

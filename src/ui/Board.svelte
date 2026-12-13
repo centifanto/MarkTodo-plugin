@@ -4,7 +4,9 @@
   import { icon } from "./icon";
   import { formatTitle } from "./format";
   import { friendlyDate } from "./dates";
-  import { STATUS_ICONS, PRIORITY_ICONS, PROJECT_ICON } from "./iconMaps";
+  import { STATUS_ICONS, PRIORITY_ICONS, PROJECT_ICON, REPEAT_ICON } from "./iconMaps";
+  import { describeRecurrence } from "./repeat";
+  import { recurrenceOf } from "../core/recurrence";
   import { statusOf, type Status, type TodoRecord } from "../core/types";
   import { localIsoDate } from "../core/dates";
   import { type Card, type Column } from "./boardTypes";
@@ -125,6 +127,11 @@
     todo.due !== null && status !== "DONE" ? todo.due : null;
   const toneOf = (due: string): string => (due < today ? "is-overdue" : due === today ? "is-today" : "");
   const hasNote = (todo: TodoRecord): boolean => todo.note.trim() !== "";
+  /** A repeating card's rule in words, or null. Done cards never show it. */
+  const repeatOf = (todo: TodoRecord, status: Status): string | null => {
+    const rule = status === "DONE" ? null : recurrenceOf(todo);
+    return rule === null ? null : describeRecurrence(rule);
+  };
 </script>
 
 <div class="marktodo-board">
@@ -162,6 +169,7 @@
         {#each zones[ci] ?? [] as card (card.id)}
           {@const pIcon = priorityIconOf(card.todo)}
           {@const due = dueOf(card.todo, column.status)}
+          {@const repeat = repeatOf(card.todo, column.status)}
           {@const project = showProject ? card.todo.project : null}
           <div class="marktodo-card" class:is-done={column.status === "DONE"} animate:flip={{ duration: flipDurationMs }}>
             <span
@@ -206,12 +214,15 @@
               {#if card.todo.steps.length > 0}
                 <div class="marktodo-step-progress">{card.todo.steps.filter((s) => s.done).length} of {card.todo.steps.length} steps done</div>
               {/if}
-              {#if due || project}
+              {#if due || repeat || project}
                 <div class="marktodo-todo-meta">
                   {#if due}
                     <span class="marktodo-due-chip {toneOf(due)}">
                       <span class="marktodo-meta-icon" use:icon={"calendar"}></span>{friendlyDate(due, today)}
                     </span>
+                  {/if}
+                  {#if repeat}
+                    <span class="marktodo-repeat-mark" use:icon={REPEAT_ICON} title={`Repeats: ${repeat}`} aria-label={`Repeats: ${repeat}`}></span>
                   {/if}
                   {#if project}
                     <span class="marktodo-todo-project">

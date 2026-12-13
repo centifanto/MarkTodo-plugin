@@ -2,7 +2,9 @@
   import { icon } from "./icon";
   import { formatTitle } from "./format";
   import { friendlyDate } from "./dates";
-  import { STATUS_ICONS, PRIORITY_ICONS, PROJECT_ICON } from "./iconMaps";
+  import { STATUS_ICONS, PRIORITY_ICONS, PROJECT_ICON, REPEAT_ICON } from "./iconMaps";
+  import { describeRecurrence } from "./repeat";
+  import { recurrenceOf } from "../core/recurrence";
   import { STATUS_LABELS, statusOf, type TodoRecord } from "../core/types";
 
   let {
@@ -36,6 +38,11 @@
   let due = $derived(todo.due !== null && !isDone ? todo.due : null);
   let dueTone = $derived(due === null ? "" : due < today ? "is-overdue" : due === today ? "is-today" : "");
   let project = $derived(showProject ? todo.project : null);
+  // A repeating todo, in words for the mark's tooltip. Done todos never show it.
+  let repeat = $derived.by(() => {
+    const rule = isDone ? null : recurrenceOf(todo);
+    return rule === null ? null : describeRecurrence(rule);
+  });
 </script>
 
 <div class="marktodo-todo" class:is-done={isDone}>
@@ -86,12 +93,15 @@
     {#if notePreview}
       <div class="marktodo-note-preview">{notePreview}</div>
     {/if}
-    {#if due || project}
+    {#if due || repeat || project}
       <div class="marktodo-todo-meta">
         {#if due}
           <span class="marktodo-due-chip {dueTone}">
             <span class="marktodo-meta-icon" use:icon={"calendar"}></span>{friendlyDate(due, today)}
           </span>
+        {/if}
+        {#if repeat}
+          <span class="marktodo-repeat-mark" use:icon={REPEAT_ICON} title={`Repeats: ${repeat}`} aria-label={`Repeats: ${repeat}`}></span>
         {/if}
         {#if project}
           <span class="marktodo-todo-project">

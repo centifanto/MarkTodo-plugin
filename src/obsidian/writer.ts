@@ -17,7 +17,7 @@ import { type App, Notice, TFile, normalizePath } from "obsidian";
 import { type Priority, type Status, type Todo, type TodoRecord, type TodoStep, statusOf } from "../core/types";
 import { setStatus as coreSetStatus, setPriority as coreSetPriority } from "../core/status";
 import { setDue as coreSetDue, syncDoneAt, localIsoStamp, localIsoDate } from "../core/dates";
-import { recurrenceOf } from "../core/recurrence";
+import { type Recurrence, firstOccurrence, recurrenceOf, setRecurrence } from "../core/recurrence";
 import { setTitle as coreSetTitle } from "../core/title";
 import { serializeTodoLine } from "../core/serialize";
 import { parseTodoLine } from "../core/parse";
@@ -536,6 +536,27 @@ export class Writer {
 
   setDue(todo: TodoRecord, date: string | null): Promise<boolean> {
     return this.applyEdit(todo, (t) => coreSetDue(t, date), null);
+  }
+
+  /**
+   * Set, change or (rule === null) remove a todo's `every @` rule. A todo that
+   * starts repeating with no due date gets the rule's first date, so the series
+   * has somewhere to step from.
+   */
+  setRepeat(todo: TodoRecord, rule: Recurrence | null): Promise<boolean> {
+    return this.applyEdit(
+      todo,
+      (t) => {
+        const next = setRecurrence(t, rule);
+        return rule !== null && next.due === null ? coreSetDue(next, firstOccurrence(rule, localIsoDate(new Date()))) : next;
+      },
+      null,
+    );
+  }
+
+  /** End a series: remove the rule and complete the todo, in one write. */
+  completeAndStopRepeating(todo: TodoRecord): Promise<boolean> {
+    return this.applyEdit(todo, (t) => coreSetStatus(setRecurrence(t, null), "DONE"), { toStatus: "DONE" });
   }
 
   /**

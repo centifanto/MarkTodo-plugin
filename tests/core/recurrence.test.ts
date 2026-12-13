@@ -243,3 +243,32 @@ describe("seriesId", () => {
     expect(id).toMatch(/^[A-Za-z0-9]{8}$/);
   });
 });
+
+describe("editing helpers", () => {
+  it("parses a whole typed rule, with or without `every @`", async () => {
+    const { parseRecurrenceRule } = await import("../../src/core/recurrence");
+    expect(parseRecurrenceRule("2 weeks")).toEqual(interval(2, "week"));
+    expect(parseRecurrenceRule(" every @ mon,thu after done ")).toEqual(days([1, 4], true));
+    expect(parseRecurrenceRule("week call mom")).toBeNull();
+    expect(parseRecurrenceRule("banana")).toBeNull();
+    expect(parseRecurrenceRule("")).toBeNull();
+  });
+
+  it("finds the first date for a new repeat", async () => {
+    const { firstOccurrence } = await import("../../src/core/recurrence");
+    // 2026-12-14 is a Monday.
+    expect(firstOccurrence(interval(1, "week"), "2026-12-14")).toBe("2026-12-14");
+    expect(firstOccurrence(days([1, 4]), "2026-12-14")).toBe("2026-12-14");
+    expect(firstOccurrence(days([4]), "2026-12-14")).toBe("2026-12-17");
+    expect(firstOccurrence(interval(1, "month", 15), "2026-12-14")).toBe("2026-12-15");
+    expect(firstOccurrence(interval(1, "month", 1), "2026-12-14")).toBe("2027-01-01");
+    expect(firstOccurrence(interval(1, "month", "last"), "2027-02-10")).toBe("2027-02-28");
+  });
+
+  it("strips the token for display", async () => {
+    const { stripRecurrence } = await import("../../src/core/recurrence");
+    expect(stripRecurrence("Water every @ week due @ 2026-12-14")).toBe("Water due @ 2026-12-14");
+    expect(stripRecurrence("Call every @ week call mom")).toBe("Call call mom");
+    expect(stripRecurrence("every @ banana")).toBe("every @ banana");
+  });
+});

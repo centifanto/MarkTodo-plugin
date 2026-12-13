@@ -8,9 +8,11 @@ import { formatTitle } from "../ui/format";
 import { Menu } from "obsidian";
 import { openNote } from "./layout";
 import { STATUS_LABELS, STATUS_ORDER, statusOf, type Priority, type TodoRecord } from "../core/types";
-import { STATUS_ICONS } from "../ui/iconMaps";
+import { REPEAT_ICON, STATUS_ICONS } from "../ui/iconMaps";
 import { openTodoModal } from "./todoModal";
 import { DueModal } from "./dueModal";
+import { RepeatModal } from "./repeatModal";
+import { recurrenceOf } from "../core/recurrence";
 import { openMoveToProjectMenu } from "./moveMenu";
 import { getProjectFiles } from "./projects";
 import { canSetStatus, placementOf } from "./placement";
@@ -120,6 +122,18 @@ export function openTodoMenu(
   if (todo.due) {
     menu.addItem((i) =>
       i.setTitle("Clear due date").onClick(() => void writer.setDue(todo, null)),
+    );
+  }
+  const rule = recurrenceOf(todo);
+  menu.addItem((i) =>
+    i
+      .setTitle("Repeat…")
+      .setIcon(REPEAT_ICON)
+      .onClick(() => new RepeatModal(app, rule, todo.due, (r) => void writer.setRepeat(todo, r)).open()),
+  );
+  if (rule !== null && statusOf(todo) !== "DONE" && canSetStatus(placementOf(todo), "DONE")) {
+    menu.addItem((i) =>
+      i.setTitle("Complete and stop repeating").onClick(() => void writer.completeAndStopRepeating(todo)),
     );
   }
 

@@ -340,3 +340,43 @@ export function seriesId(id: string, nextDue: string, isTaken: (id: string) => b
   }
   return isTaken(out) ? generateUniqueId(isTaken) : out;
 }
+
+// ────────────────────────────────────────────────────────────────────────────
+// Editing helpers
+// ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * A rule as typed after `every @` in an editor field (`2 weeks`, `mon,thu`),
+ * or null unless the WHOLE text is one valid rule. `every @` itself is optional.
+ */
+export function parseRecurrenceRule(typed: string): Recurrence | null {
+  const body = typed.trim().replace(/^every\s*@\s*/i, "");
+  if (body === "") return null;
+  const text = `every @ ${body}`;
+  const m = findRecurrence(text);
+  return m && m.start === 0 && m.end === text.length ? m.rule : null;
+}
+
+/**
+ * The first due date for a todo that starts repeating with no due date: today
+ * if the rule allows today, else the rule's next date. A day list waits for
+ * its next day; a month rule with `on <day>` waits for that day.
+ */
+export function firstOccurrence(rule: Recurrence, today: string): string {
+  if (rule.kind === "days") {
+    return rule.days.includes(weekdayOf(today)) ? today : nextOccurrence({ ...rule, afterDone: true }, null, today);
+  }
+  if (rule.unit === "month" && rule.monthDay !== null) {
+    const thisMonth = addMonths(today, 0, rule.monthDay);
+    return thisMonth >= today ? thisMonth : addMonths(today, 1, rule.monthDay);
+  }
+  return today;
+}
+
+/** Text with its `every @` token removed and the spacing tidied, for display. */
+export function stripRecurrence(text: string): string {
+  if (text.indexOf("@") === -1) return text;
+  const m = findRecurrence(text);
+  if (!m) return text;
+  return (text.slice(0, m.start) + text.slice(m.end)).replace(/\s{2,}/g, " ").trim();
+}

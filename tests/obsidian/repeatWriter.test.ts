@@ -164,3 +164,39 @@ describe("planRepeat / repeatLooksRight", () => {
     expect(repeatLooksRight([...copy.lines, copy.lines[0]], "bins0001", copy)).toBe(false); // new id twice
   });
 });
+
+describe("setting and stopping a repeat", () => {
+  it("adds a rule and keeps the due date", async () => {
+    const note = "- [ ] Bins due @ 2099-01-05 <!-- mt id=bins0001 -->\n";
+    const f = fixture(note, { project: false });
+    const { parseRecurrenceRule } = await import("../../src/core/recurrence");
+    expect(await f.writer.setRepeat(f.record("bins0001"), parseRecurrenceRule("week"))).toBe(true);
+    expect(f.read()).toBe("- [ ] Bins due @ 2099-01-05 every @ week <!-- mt id=bins0001 -->\n");
+  });
+
+  it("gives a todo with no due date its first date", async () => {
+    const note = "- [ ] Stretch <!-- mt id=stretch1 -->\n";
+    const f = fixture(note, { project: false });
+    const { parseRecurrenceRule } = await import("../../src/core/recurrence");
+    expect(await f.writer.setRepeat(f.record("stretch1"), parseRecurrenceRule("day"))).toBe(true);
+    expect(f.read()).toMatch(/^- \[ \] Stretch every @ day due @ \d{4}-\d{2}-\d{2} <!-- mt id=stretch1 -->\n$/);
+  });
+
+  it("removes the rule", async () => {
+    const note = "- [ ] Bins every @ week due @ 2099-01-05 <!-- mt id=bins0001 -->\n";
+    const f = fixture(note, { project: false });
+    expect(await f.writer.setRepeat(f.record("bins0001"), null)).toBe(true);
+    expect(f.read()).toBe("- [ ] Bins due @ 2099-01-05 <!-- mt id=bins0001 -->\n");
+  });
+
+  it("completes and stops repeating in one write", async () => {
+    const f = fixture(PROJECT);
+    expect(await f.writer.completeAndStopRepeating(f.record("water001"))).toBe(true);
+    const lines = f.read().split("\n");
+    expect(lines[0]).toBe("## Backlog");
+    expect(lines[1]).toBe("- [ ] Sibling <!-- mt id=sibling1 -->");
+    expect(lines[2]).toBe("## Done");
+    expect(lines[3]).toMatch(/^- \[x\] Water plants due @ 2099-01-05 done @ .* <!-- mt id=water001 -->$/);
+    expect(f.repeats).toHaveLength(0);
+  });
+});

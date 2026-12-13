@@ -34,6 +34,9 @@ export const PRIORITY_ICONS: Record<Exclude<Priority, "NONE">, string> = {
  */
 export const PROJECT_ICON = "folder-kanban";
 
+/** A repeating (`every @`) todo: in its row, its card, the menu and the editor. */
+export const REPEAT_ICON = "repeat";
+
 /**
  * The Projects HEADING in the navigator — the collection, not a project.
  *
