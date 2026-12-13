@@ -8,14 +8,14 @@
  * for ids that only need to be unique within a vault.
  */
 
-const ALPHABET =
+export const ID_ALPHABET =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
 /** Generate a random id (default 8 chars) from `[A-Za-z0-9]`. */
 export function generateId(length = 8): string {
   let id = "";
   for (let i = 0; i < length; i++) {
-    id += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    id += ID_ALPHABET[Math.floor(Math.random() * ID_ALPHABET.length)];
   }
   return id;
 }

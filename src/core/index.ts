@@ -16,3 +16,5 @@ export * from "./query";
 export * from "./title";
 export * from "./noteMeta";
 export * from "./span";
+export * from "./recurrence";
+export * from "./repeat";
