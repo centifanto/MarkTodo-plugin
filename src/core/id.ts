@@ -19,3 +19,20 @@ export function generateId(length = 8): string {
   }
   return id;
 }
+
+/** Draws before `generateUniqueId` gives up: only a broken `isTaken` gets here. */
+const MAX_DRAWS = 20;
+
+/**
+ * A random id that `isTaken` says nobody uses yet. In a 62^8 space a real
+ * collision is vanishingly rare; the check exists for the cases that are NOT
+ * random, and costs one lookup per draw. Throws when every draw is taken,
+ * which only a broken `isTaken` (e.g. one that always says yes) can cause.
+ */
+export function generateUniqueId(isTaken: (id: string) => boolean, length = 8): string {
+  for (let i = 0; i < MAX_DRAWS; i++) {
+    const id = generateId(length);
+    if (!isTaken(id)) return id;
+  }
+  throw new Error(`MarkTodo: no free id after ${MAX_DRAWS} draws`);
+}

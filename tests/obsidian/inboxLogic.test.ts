@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildInboxSections } from "../../src/obsidian/inboxLogic";
+import { PROJECT_BADGE, buildInboxSections } from "../../src/obsidian/inboxLogic";
 import { type TodoRecord } from "../../src/core/types";
 
 function rec(over: Partial<TodoRecord> = {}): TodoRecord {
@@ -50,6 +50,24 @@ describe("buildInboxSections", () => {
     const s = buildInboxSections(TODOS, { showUnmanaged: true });
     expect(s.unmanagedCount).toBe(1);
     expect(s.unmanaged.map((g) => g.file)).toEqual(["Meetings/Standup.md"]);
+    expect(s.unmanaged[0].badge).toBeUndefined();
+  });
+
+  it("unmanaged section: project notes' id-less todos too, marked as projects", () => {
+    const withProject = [
+      ...TODOS,
+      rec({ id: null, project: "Website", file: "Projects/Website.md", line: 3 }),
+      rec({ id: null, project: "Website", file: "Projects/Website.md", line: 5, parentLine: 3 }),
+      rec({ id: null, project: "Website", file: "Projects/Website.md", line: 8, glyph: "x" }),
+    ];
+    const s = buildInboxSections(withProject, { showUnmanaged: true });
+    expect(s.unmanagedCount).toBe(2);
+    expect(s.unmanaged.map((g) => [g.file, g.badge, g.todos.map((t) => t.line)])).toEqual([
+      ["Meetings/Standup.md", undefined, [7]],
+      ["Projects/Website.md", PROJECT_BADGE, [3]],
+    ]);
+    // Managed project todos still never reach the Inbox.
+    expect(s.looseCount).toBe(3);
   });
 
   it("the unmanaged section can be turned off", () => {

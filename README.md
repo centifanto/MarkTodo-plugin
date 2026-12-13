@@ -155,14 +155,28 @@ moves and give it any of the six statuses.
 - **Commands** (Command palette):
   - **Convert current line to managed todo**
   - **Adopt all todos in current note**: manages every plain checkbox in it
+  - **Adopt all todos in project notes**: the same, across every project note
   - **Insert managed todo at cursor**
   - **Edit todo at cursor**, also in the editor's right-click menu
   - **Add todo…** opens the todo editor
   - **Send current line to catch-all note**
-  - **Create project…** and **Convert note to project**
+  - **Create project…** and **Convert note to project** (converting also
+    adopts the note's todos)
   - **Open dashboard**, **Show agenda**, **Show todos**, **Show inbox**
   - **Open todos as a Kanban board**, **Toggle one or two dashboard columns**
   - **Move completed todos to bottom (current note)**
+
+**Unmanaged todos.** A checkbox written by something without MarkTodo
+(another device, a sync client, a script) has no capsule. These show in the
+Inbox under **Unmanaged**, project notes included and marked *project*, each
+with an **Adopt** button and an **Adopt all** per note. Turn the section off in
+Settings → Show unmanaged checkboxes in the Inbox. MarkTodo never adopts on its
+own: two devices doing it at once could give one todo two ids.
+
+**Copied todos.** Copying a todo line copies its id, and two todos with one id
+look like one todo to MarkTodo. Adopting a note gives each copy a fresh id. When
+the copies sit in different notes, the note whose path sorts first keeps the
+original. New ids are always checked against every id in the vault.
 
 MarkTodo sets no default hotkeys. Assign any of these in Settings → Hotkeys.
 

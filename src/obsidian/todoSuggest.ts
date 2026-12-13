@@ -27,7 +27,7 @@ import {
 } from "obsidian";
 import { STATUS_GLYPH } from "../core/types";
 import { serializeTodoLine } from "../core/serialize";
-import { generateId } from "../core/id";
+import { newTodoId } from "./ids";
 import {
   captureActions,
   captureStatus,
@@ -126,7 +126,7 @@ export class TodoSuggest extends EditorSuggest<CaptureAction> {
           converted.wasTodo,
           this.plugin.settings.defaultStatus,
         );
-        const todo = { ...converted.todo, glyph: STATUS_GLYPH[status], id: generateId() };
+        const todo = { ...converted.todo, glyph: STATUS_GLYPH[status], id: newTodoId() };
         if (blank) {
           // Nothing to edit yet: leave the cursor in the title slot instead.
           const head = `${todo.indent}${todo.bullet} [${todo.glyph}] `;

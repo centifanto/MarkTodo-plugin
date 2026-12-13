@@ -14,7 +14,7 @@
  * Boards and notes still open as tabs in the main area (the header's board and
  * note buttons); a todo still opens the todo editor.
  */
-import { Notice, setIcon } from "obsidian";
+import { Notice, TFile, setIcon } from "obsidian";
 import { mount, unmount, type ComponentProps } from "svelte";
 import TodoList from "../../ui/TodoList.svelte";
 import { type Status, type TodoRecord } from "../../core/types";
@@ -33,6 +33,7 @@ import {
   type AgendaArrangement,
 } from "../../ui/smartViews";
 import { buildInboxSections } from "../inboxLogic";
+import { adoptSummary } from "../adoptLogic";
 import { type ModalAnchor } from "../modalAnchor";
 import { focusCounts, focusLabel, type Focus } from "../../ui/focus";
 import { type SortKey } from "../../ui/sorts";
@@ -501,12 +502,18 @@ export class ListPane {
     });
   }
 
-  /** Inbox: loose todos by note, then unmanaged checkboxes with Convert. */
+  /** Inbox: loose todos by note, then unmanaged checkboxes with Adopt. */
   private renderInbox(): void {
     const { settings } = this.plugin;
-    const filtered = filterByState(this.plugin.index.getAll(), this.filterState, "loose");
+    // Every note, not just loose ones: Unmanaged lists project notes' id-less
+    // todos too. `buildInboxSections` keeps Loose todos to non-project notes.
+    const filtered = filterByState(this.plugin.index.getAll(), this.filterState, "any");
     const sections = buildInboxSections(filtered, { showUnmanaged: settings.inboxShowUnmanaged });
-    const signature = JSON.stringify(["inbox", groupsSignature([...sections.loose, ...sections.unmanaged])]);
+    const signature = JSON.stringify([
+      "inbox",
+      groupsSignature([...sections.loose, ...sections.unmanaged]),
+      sections.unmanaged.map((g) => g.badge ?? ""),
+    ]);
     this.remount(signature, () => {
       if (sections.looseCount + sections.unmanagedCount === 0) {
         this.bodyEl.createDiv({
@@ -529,10 +536,19 @@ export class ListPane {
           ...common,
           groups: sections.unmanaged,
           total: sections.unmanagedCount,
-          onConvert: (todo: TodoRecord) => void this.plugin.writer.adopt(todo),
+          onAdopt: (todo: TodoRecord) => void this.plugin.writer.adopt(todo),
+          onAdoptNote: (path: string) => void this.adoptNote(path),
         });
       }
     });
+  }
+
+  /** The Inbox's "Adopt all" on one note. */
+  private async adoptNote(path: string): Promise<void> {
+    const file = this.plugin.app.vault.getAbstractFileByPath(path);
+    if (!(file instanceof TFile)) return;
+    const did = adoptSummary(await this.plugin.writer.adoptNote(file));
+    if (did) new Notice(`MarkTodo: ${did}.`);
   }
 
   private section(title: string, count: number, props: ComponentProps<typeof TodoList>): void {

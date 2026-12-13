@@ -12,7 +12,7 @@
     onStatusClick,
     onOpenTodo,
     onReveal,
-    onConvert,
+    onAdopt,
   }: {
     todo: TodoRecord;
     /** Local `YYYY-MM-DD`, for the due chip's Today / Overdue tint. */
@@ -22,8 +22,8 @@
     /** `anchor` is the clicked row / card, so the editor can open over it. */
     onOpenTodo?: (todo: TodoRecord, anchor?: Element) => void;
     onReveal?: (todo: TodoRecord) => void;
-    /** When set, unmanaged rows show a one-click Convert button (Inbox view). */
-    onConvert?: (todo: TodoRecord) => void;
+    /** When set, unmanaged rows show a one-click Adopt button (Inbox view). */
+    onAdopt?: (todo: TodoRecord) => void;
   } = $props();
 
   let status = $derived(statusOf(todo));
@@ -101,15 +101,15 @@
       </div>
     {/if}
   </div>
-  {#if onConvert && todo.id === null}
+  {#if onAdopt && todo.id === null}
     <button
       class="marktodo-convert"
-      title="Convert to a managed todo"
+      title="Adopt: give this todo an id so MarkTodo tracks it"
       onclick={(e) => {
         e.stopPropagation();
-        onConvert?.(todo);
+        onAdopt?.(todo);
       }}
-    ><span class="marktodo-convert-icon" use:icon={"badge-check"}></span>Convert</button>
+    ><span class="marktodo-convert-icon" use:icon={"badge-check"}></span>Adopt</button>
   {/if}
   {#if onReveal}
     <span

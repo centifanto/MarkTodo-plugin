@@ -35,6 +35,8 @@ export class TodoIndex {
   /** The `INDEX_FORMAT_KEY` each file's records were derived under. */
   private formatByFile = new Map<string, string>();
   private byId = new Map<string, TodoRecord>();
+  /** Every file each id appears in: more than one means a copied capsule. */
+  private filesById = new Map<string, Set<string>>();
   private subscribers = new Set<() => void>();
   /** Per-file read generation: a re-index that started later always wins. */
   private readGeneration = new Map<string, number>();
@@ -160,7 +162,8 @@ export class TodoIndex {
     this.notify();
   }
 
-  private isExcluded(path: string): boolean {
+  /** In a folder the settings tell MarkTodo to ignore. */
+  isExcluded(path: string): boolean {
     return this.getSettings().excludedFolders.some(
       (folder) =>
         folder.length > 0 &&
@@ -315,8 +318,15 @@ export class TodoIndex {
 
   private rebuildById(): void {
     this.byId.clear();
+    this.filesById.clear();
     for (const recs of this.todosByFile.values()) {
-      for (const r of recs) if (r.id) this.byId.set(r.id, r);
+      for (const r of recs) {
+        if (!r.id) continue;
+        this.byId.set(r.id, r);
+        const files = this.filesById.get(r.id);
+        if (files) files.add(r.file);
+        else this.filesById.set(r.id, new Set([r.file]));
+      }
     }
   }
 
@@ -334,6 +344,24 @@ export class TodoIndex {
 
   getById(id: string): TodoRecord | undefined {
     return this.byId.get(id);
+  }
+
+  /** Is this id used by any indexed todo? (New ids are checked against this.) */
+  hasId(id: string): boolean {
+    return this.byId.has(id);
+  }
+
+  /**
+   * Does another note keep this id, so the copy in `path` must give it up?
+   * When one id sits in several notes, the note whose path sorts first keeps
+   * it. A fixed rule, so adopting the notes in any order, one at a time or all
+   * at once, retags every copy and never the keeper.
+   */
+  idKeptBefore(id: string, path: string): boolean {
+    const files = this.filesById.get(id);
+    if (!files) return false;
+    for (const f of files) if (f < path) return true;
+    return false;
   }
 
   query(scope: QueryScope): TodoRecord[] {

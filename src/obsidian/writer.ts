@@ -20,7 +20,7 @@ import { setDue as coreSetDue, syncDoneAt, localIsoStamp } from "../core/dates";
 import { setTitle as coreSetTitle } from "../core/title";
 import { serializeTodoLine } from "../core/serialize";
 import { parseTodoLine } from "../core/parse";
-import { generateId } from "../core/id";
+import { newTodoId } from "./ids";
 import { itemEndOf, setNoteBlock, parentLineOf, rootTodoBlock, todoHierarchy, editStepBlock, moveStepBlock, completeStepsOf, newStepLines } from "../core/span";
 import { type MarkTodoSettings } from "./settings";
 import {
@@ -33,6 +33,7 @@ import {
 import { isProjectFrontmatter } from "./projects";
 import { PINNED_FM_KEY, deletesOnComplete, readNoteMeta } from "../core/noteMeta";
 import { buildCaptureLine } from "./inlineLogic";
+import { planAdopt } from "./adoptLogic";
 import { statusRefusal } from "./placement";
 import { fnv1a } from "./hash";
 
@@ -47,6 +48,8 @@ export class Writer {
   constructor(
     private app: App,
     private getSettings: () => MarkTodoSettings,
+    /** Does a note other than `path` keep this id? (`TodoIndex.idKeptBefore`) */
+    private idKeptElsewhere: (id: string, path: string) => boolean = () => false,
   ) {}
 
   /** Did we write this exact (path, content)? Used by the heal rule's guard. */
@@ -99,7 +102,7 @@ export class Writer {
       if (!current || parentLineOf(lines, idx) !== null) return data;
 
       // Any action adopts the todo (stamps an id) if it doesn't have one.
-      const withId: Todo = current.id ? current : { ...current, id: generateId() };
+      const withId: Todo = current.id ? current : { ...current, id: newTodoId(managedIds(data)) };
       // A status change keeps the `done @` stamp in step with the glyph.
       const updated =
         move !== null
@@ -295,7 +298,7 @@ export class Writer {
       priority: opts.priority,
       due: opts.due,
       status: this.isProjectFile(opts.target) ? opts.status : "BACKLOG",
-      id: generateId(),
+      id: newTodoId(),
     });
     if (line === null) {
       new Notice("MarkTodo: nothing to capture — give the todo a title.");
@@ -573,24 +576,42 @@ export class Writer {
     return ok;
   }
 
-  /** Stamp ids on unmanaged parent todos in a file. Returns how many were adopted. */
-  async adoptNote(file: TFile): Promise<number> {
-    let count = 0;
+  /**
+   * Adopt a note: stamp ids on its unmanaged top-level todos, and give a fresh
+   * id to any todo whose id is a copy (`planAdopt`). Returns the counts.
+   */
+  async adoptNote(file: TFile): Promise<{ adopted: number; retagged: number }> {
+    let adopted = 0;
+    let retagged = 0;
     await this.app.vault.process(file, (data) => {
       const { lines, eol } = splitEol(data);
-      const hierarchy = todoHierarchy(lines);
-      for (let i = 0; i < lines.length; i++) {
-        const t = parseTodoLine(lines[i]);
-        if (t && t.id === null && hierarchy.get(i)?.parentLine === null) {
-          lines[i] = serializeTodoLine({ ...t, id: generateId() });
-          count++;
-        }
-      }
-      const result = lines.join(eol);
-      if (count > 0) this.remember(file.path, result);
+      const plan = planAdopt(
+        lines,
+        (id) => this.idKeptElsewhere(id, file.path),
+        (taken) => newTodoId(taken),
+      );
+      adopted = plan.adopted;
+      retagged = plan.retagged;
+      if (adopted + retagged === 0) return data;
+      const result = plan.lines.join(eol);
+      this.remember(file.path, result);
       return result;
     });
-    return count;
+    return { adopted, retagged };
+  }
+
+  /** Adopt every project note. Totals across notes; `notes` = notes changed. */
+  async adoptProjects(files: readonly TFile[]): Promise<{ adopted: number; retagged: number; notes: number }> {
+    const total = { adopted: 0, retagged: 0, notes: 0 };
+    // One at a time: each write is its own `Vault.process`, and a note's
+    // result never depends on another's, so there is nothing to gain racing them.
+    for (const file of files) {
+      const { adopted, retagged } = await this.adoptNote(file);
+      total.adopted += adopted;
+      total.retagged += retagged;
+      if (adopted + retagged > 0) total.notes++;
+    }
+    return total;
   }
 
   /**
@@ -611,7 +632,7 @@ export class Writer {
     if (srcIdx === -1) return false;
     const cur = parseTodoLine(srcLines[srcIdx]);
     if (!cur || parentLineOf(srcLines, srcIdx) !== null) return false;
-    const withId: Todo = cur.id ? cur : { ...cur, id: generateId() };
+    const withId: Todo = cur.id ? cur : { ...cur, id: newTodoId() };
     const sourceBlock = srcLines.slice(srcIdx, itemEndOf(srcLines, srcIdx));
     const block = rootTodoBlock([serializeTodoLine(withId), ...sourceBlock.slice(1)]);
     const movedLine = block[0];

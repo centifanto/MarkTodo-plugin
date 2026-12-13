@@ -82,8 +82,18 @@ describe('step writer integration', () => {
 
   it('adopts parent checkboxes only when adopting a note', async () => {
     const f = fixture('- [ ] Parent\n    - [ ] Step\n- [ ] Other\n');
-    expect(await f.writer.adoptNote(f.file)).toBe(2);
+    expect(await f.writer.adoptNote(f.file)).toEqual({ adopted: 2, retagged: 0 });
     expect(f.bytes.get('P.md')).toContain('\n    - [ ] Step\n');
+  });
+
+  it('adopting a note keeps CRLF and leaves a no-op note byte-identical', async () => {
+    const f = fixture('- [ ] One\r\n- [ ] Two <!-- mt id=keep0001 -->\r\n');
+    expect(await f.writer.adoptNote(f.file)).toEqual({ adopted: 1, retagged: 0 });
+    const once = f.bytes.get('P.md')!;
+    expect(once.replace(/\r\n/g, '')).not.toContain('\n');
+    expect(once).toContain('- [ ] Two <!-- mt id=keep0001 -->');
+    expect(await f.writer.adoptNote(f.file)).toEqual({ adopted: 0, retagged: 0 });
+    expect(f.bytes.get('P.md')).toBe(once);
   });
 
   it('moves a parent and all its steps without leaving duplicates in the source', async () => {

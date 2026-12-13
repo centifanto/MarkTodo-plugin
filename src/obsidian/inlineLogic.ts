@@ -10,7 +10,7 @@ import {
   type Status,
   type Todo,
 } from "../core/types";
-import { generateId } from "../core/id";
+import { newTodoId } from "./ids";
 import { parseTodoLine } from "../core/parse";
 import { serializeTodoLine } from "../core/serialize";
 import { normalizePriorityTokens } from "../core/priority";
@@ -28,7 +28,7 @@ export interface InlineResult {
 export function managedScaffold(status: Status): { head: string; tail: string } {
   return {
     head: `- [${STATUS_GLYPH[status]}] `,
-    tail: ` <!-- mt id=${generateId()} -->`,
+    tail: ` <!-- mt id=${newTodoId()} -->`,
   };
 }
 

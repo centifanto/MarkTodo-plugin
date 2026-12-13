@@ -180,7 +180,7 @@ export class MarkTodoSettingTab extends PluginSettingTab {
         },
         {
           name: "Show unmanaged checkboxes in the Inbox",
-          desc: "List plain checkboxes from ordinary notes at the bottom of MarkTodo Inbox, each with a one-click Convert.",
+          desc: "List plain checkboxes (no MarkTodo id) from any note, project notes included, at the bottom of MarkTodo Inbox, each with a one-click Adopt.",
           render: (setting) => {
             setting.addToggle((toggle) =>
               toggle.setValue(settings.inboxShowUnmanaged).onChange((value) => {

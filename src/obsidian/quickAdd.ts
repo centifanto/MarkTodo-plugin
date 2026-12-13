@@ -24,7 +24,7 @@ import { parseTodoLine } from "../core/parse";
 import { serializeTodoLine } from "../core/serialize";
 import { setStatus } from "../core/status";
 import { localIsoStamp, syncDoneAt } from "../core/dates";
-import { generateId } from "../core/id";
+import { newTodoId } from "./ids";
 import { STATUS_ICONS, PRIORITY_ICONS } from "../ui/iconMaps";
 import { appendProjectOptions, destinationProjects } from "./projects";
 import { captureStatus, lineToTodo } from "./inlineLogic";
@@ -514,7 +514,7 @@ export async function sendLineToNote(
   const status = captureStatus(placement, todo, wasTodo, plugin.settings.defaultStatus);
   // Keep an existing id; the copy starts at the left margin.
   const line = serializeTodoLine(
-    syncDoneAt(setStatus({ ...todo, id: todo.id ?? generateId(), indent: "" }, status), localIsoStamp(new Date())),
+    syncDoneAt(setStatus({ ...todo, id: todo.id ?? newTodoId(), indent: "" }, status), localIsoStamp(new Date())),
   );
   if (!(await plugin.writer.insertIntoTarget(target, line))) return null;
 

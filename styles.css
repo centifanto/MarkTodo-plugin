@@ -311,6 +311,21 @@ body {
   font-weight: var(--font-normal);
   font-variant-numeric: tabular-nums;
 }
+/* "project" after a note group's name: the Inbox's Unmanaged section holds
+   project notes and ordinary ones side by side. */
+.marktodo-group-badge {
+  color: var(--text-muted);
+  font-size: var(--mt-font-smaller);
+  font-weight: var(--font-normal);
+}
+/* "Adopt all" on a note group with several unmanaged todos (Inbox). */
+.marktodo-group-heading .marktodo-adopt-note {
+  margin-left: auto;
+  height: auto;
+  padding: var(--size-2-1) var(--size-4-2);
+  font-size: var(--mt-font-smaller);
+  font-weight: var(--font-normal);
+}
 /* Note group heading (group by note): a link to the source note, path as-is. */
 .marktodo-group-link {
   display: inline-flex;
@@ -505,7 +520,7 @@ body {
   width: var(--icon-xs);
   height: var(--icon-xs);
 }
-/* One-click Convert on unmanaged rows (Inbox view). */
+/* One-click Adopt on unmanaged rows (Inbox view). */
 .marktodo-todo .marktodo-convert {
   display: inline-flex;
   align-items: center;

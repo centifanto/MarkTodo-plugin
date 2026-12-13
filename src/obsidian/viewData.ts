@@ -23,6 +23,8 @@ export interface LabeledGroup {
   todos: TodoRecord[];
   /** Set when the group IS a note (group by note) — the view links the heading to it. */
   file?: string;
+  /** A short tag after a note group's name (the Inbox marks project notes). */
+  badge?: string;
   /** Set when the group IS a status (group by status) — its "+" adds a todo with it. */
   status?: Status;
   /** The status's phase, so the list can head each run of sections with it. */

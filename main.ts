@@ -9,6 +9,8 @@ import {
 } from "./src/obsidian/settings";
 import { TodoIndex } from "./src/obsidian/index";
 import { Writer } from "./src/obsidian/writer";
+import { setIdLookup } from "./src/obsidian/ids";
+import { adoptSummary } from "./src/obsidian/adoptLogic";
 import { TodosView, TODOS_VIEW_TYPE } from "./src/obsidian/views/todosView";
 import { ProjectView, PROJECT_VIEW_TYPE } from "./src/obsidian/views/projectView";
 import { LEGACY_BOARD_TYPE, LEGACY_LIST_TYPES, LegacyView } from "./src/obsidian/views/legacyViews";
@@ -93,8 +95,11 @@ export default class MarkTodoPlugin extends Plugin {
 
     // Writer before index: the index's heal rule calls the
     // writer on incremental re-indexes, so it must already exist.
-    this.writer = new Writer(this.app, () => this.settings);
+    // The id check reads the index lazily: it exists by the time anything adopts.
+    this.writer = new Writer(this.app, () => this.settings, (id, path) => this.index.idKeptBefore(id, path));
     this.index = new TodoIndex(this, () => this.settings);
+    // Every new id is checked against the ids the index knows (ids.ts).
+    setIdLookup((id) => this.index.hasId(id));
     // Lightweight: built but never started — no vault read, no events, so no heal.
     // Editor features that look a todo up fall back to the line itself.
     if (!this.lightweight) await this.index.initialize();
@@ -316,11 +321,12 @@ export default class MarkTodoPlugin extends Plugin {
             .processFrontMatter(file, (f: Record<string, unknown>) => {
               f[PROJECT_FM_KEY] = true;
             })
-            .then(() =>
-              new Notice(
-                `MarkTodo: "${file.basename}" is now a project. Use "Adopt all todos" to manage its todos.`,
-              ),
-            );
+            // A project manages its todos, so converting adopts them too.
+            .then(() => this.writer.adoptNote(file))
+            .then((result) => {
+              const did = adoptSummary(result);
+              new Notice(`MarkTodo: "${file.basename}" is now a project${did ? `; ${did}` : ""}.`);
+            });
         }
         return true;
       },
@@ -333,15 +339,28 @@ export default class MarkTodoPlugin extends Plugin {
         const file = this.app.workspace.getActiveFile();
         if (!file || file.extension !== "md") return false;
         if (!checking) {
-          void this.writer.adoptNote(file).then((n) =>
-            new Notice(
-              n > 0
-                ? `MarkTodo: adopted ${n} todo(s)`
-                : "MarkTodo: no unmanaged todos in this note",
-            ),
-          );
+          void this.writer.adoptNote(file).then((result) => {
+            const did = adoptSummary(result);
+            new Notice(did ? `MarkTodo: ${did}.` : "MarkTodo: no unmanaged todos in this note.");
+          });
         }
         return true;
+      },
+    });
+
+    this.addCommand({
+      id: "adopt-projects",
+      name: "Adopt all todos in project notes",
+      callback: () => {
+        const files = getProjectFiles(this.app).filter((f) => !this.index.isExcluded(f.path));
+        void this.writer.adoptProjects(files).then((result) => {
+          const did = adoptSummary(result);
+          new Notice(
+            did
+              ? `MarkTodo: ${did} across ${result.notes} project note${result.notes === 1 ? "" : "s"}.`
+              : "MarkTodo: no unmanaged todos in project notes.",
+          );
+        });
       },
     });
 

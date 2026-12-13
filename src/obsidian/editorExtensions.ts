@@ -31,7 +31,7 @@ import { openTodoModalForLine, todoRecordForLine } from "./todoModal";
 import { openStatusMenu } from "./todoMenu";
 import { STATUS_GLYPH, STATUS_ORDER, statusOf } from "../core/types";
 import { glyphSvg } from "../ui/statusGlyphs";
-import { generateId } from "../core/id";
+import { newTodoId } from "./ids";
 import { todoHierarchy } from "../core/span";
 import { parseTodoLine } from "../core/parse";
 import { aliasExpansionAt } from "./inlineLogic";
@@ -353,7 +353,7 @@ export function managedEnterExtension(plugin: MarkTodoPlugin): Extension {
 
     const status = plugin.settings.defaultStatus;
     const head = `${todo.indent}${todo.bullet} [${STATUS_GLYPH[status]}] `;
-    const insert = `\n${head} <!-- mt id=${generateId()} -->`;
+    const insert = `\n${head} <!-- mt id=${newTodoId()} -->`;
     view.dispatch({
       changes: { from: line.to, insert },
       selection: { anchor: line.to + 1 + head.length },

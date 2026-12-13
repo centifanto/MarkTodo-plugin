@@ -9,7 +9,7 @@
 import { Notice, type Editor, type EditorPosition } from "obsidian";
 import { type Status } from "../core/types";
 import { setStatus as coreSetStatus } from "../core/status";
-import { generateId } from "../core/id";
+import { newTodoId } from "./ids";
 import { parseTodoLine } from "../core/parse";
 import { serializeTodoLine } from "../core/serialize";
 import { managedScaffold, type InlineResult } from "./inlineLogic";
@@ -60,7 +60,7 @@ export function convertCurrentLine(editor: Editor, forceStatus?: Status): void {
     return;
   }
   const converted = forceStatus === undefined ? todo : coreSetStatus(todo, forceStatus);
-  editor.setLine(cursor.line, serializeTodoLine({ ...converted, id: generateId() }));
+  editor.setLine(cursor.line, serializeTodoLine({ ...converted, id: newTodoId() }));
 }
 
 /** Remove line `n` entirely (including its line break), safe at EOF and line 0. */

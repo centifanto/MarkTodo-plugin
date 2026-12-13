@@ -20,6 +20,8 @@
     key?: string;
     /** A note group: the heading links to this file. */
     file?: string;
+    /** A short tag after a note group's name (the Inbox marks project notes). */
+    badge?: string;
     status?: Status;
     /** A status group's phase — the first group of each run gets a phase heading. */
     phase?: Phase;
@@ -39,7 +41,8 @@
     onOpenTodo,
     onReveal,
     onOpenNote,
-    onConvert,
+    onAdopt,
+    onAdoptNote,
     onAdd,
     onMove,
     onReorder,
@@ -70,7 +73,10 @@
     onOpenTodo?: (todo: TodoRecord, anchor?: Element) => void;
     onReveal?: (todo: TodoRecord) => void;
     onOpenNote?: (file: string) => void;
-    onConvert?: (todo: TodoRecord) => void;
+    /** When set, unmanaged rows get an Adopt button (Inbox). */
+    onAdopt?: (todo: TodoRecord) => void;
+    /** When set, a note group with several unmanaged todos gets "Adopt all". */
+    onAdoptNote?: (file: string) => void;
     /**
      * When set, status groups get a "+" that adds a todo with that status.
      * `anchor` is the "+" itself, so the capture dialog opens over it.
@@ -252,7 +258,17 @@
           {:else}
             <span class="marktodo-group-label">{group.label}</span>
           {/if}
+          {#if group.badge}
+            <span class="marktodo-group-badge">{group.badge}</span>
+          {/if}
           <span class="marktodo-group-count">{group.todos.length}</span>
+          {#if onAdoptNote && group.file && group.todos.filter((t) => t.id === null).length > 1}
+            <button
+              class="marktodo-adopt-note"
+              title="Give every unmanaged todo in this note an id"
+              onclick={() => onAdoptNote?.(group.file!)}
+            >Adopt all</button>
+          {/if}
         </div>
       {/if}
       {#if folded}
@@ -275,7 +291,7 @@
         >
           {#each zones[gi] as card (card.id)}
             <div animate:flip={{ duration: flipDurationMs }}>
-              <TodoRow todo={card.todo} {today} {showProject} {onStatusClick} {onOpenTodo} {onReveal} {onConvert} />
+              <TodoRow todo={card.todo} {today} {showProject} {onStatusClick} {onOpenTodo} {onReveal} {onAdopt} />
             </div>
           {/each}
         </div>
@@ -289,7 +305,7 @@
               onclick={(e) => onOpenTodo?.(todo, e.currentTarget)}
             ><span aria-hidden="true">{todo.glyph === "x" ? "☑" : "☐"}</span><span>Step · {todo.displayText}</span></button>
           {:else}
-            <TodoRow {todo} {today} {showProject} {onStatusClick} {onOpenTodo} {onReveal} {onConvert} />
+            <TodoRow {todo} {today} {showProject} {onStatusClick} {onOpenTodo} {onReveal} {onAdopt} />
           {/if}
         {/each}
       {/if}
