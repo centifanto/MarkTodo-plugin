@@ -76,12 +76,43 @@ Beyond the status, everything is optional inline text appended to the todo:
 - `done @ 2026-09-17 14:30` is set automatically when a todo is marked done,
   down to the minute, and removed when it leaves Done
 - `notify @ 2026-09-19 09:00` sets a reminder
+- `every @ week` makes the todo repeat (see below)
 - `@urgent`, `@high`, `@low` set inline priority, one of three (aliases
   `@pu`, `@ph`, `@pl`)
 
 Dates are normalized on save (`due @ 2026-9-1` becomes `due @ 2026-09-01`).
 Writes never touch a todo's surrounding text, and a write aborts rather than
 risk dropping a todo.
+
+### Repeating todos
+
+Set **Repeat** in the todo editor, choose **Repeat…** from a todo's menu, or
+type the rule yourself:
+
+```markdown
+- [ ] Take out the bins every @ week due @ 2026-12-14 <!-- mt id=aB3xK9Qz -->
+- [ ] Water plants every @ 3 days after done <!-- mt id=Qr7mN2pL -->
+```
+
+Rules: `day`, `week`, `month`, `year`, with a number (`2 weeks`), `weekday`,
+days of the week (`mon,thu`), or a day of the month (`month on 15`,
+`month on last`). Add `after done` to count from when you finish it instead
+of from the due date.
+
+- **Completing it repeats it.** By default the same todo goes back to Backlog
+  with its next due date, its steps unchecked. Settings → Repeating todos can
+  instead keep the completed one in Done and add a new one.
+- **Late is fine.** Finish a weekly todo three weeks late and its next date is
+  the next one after today, not three overdue repeats.
+- **Undo.** A notice after each repeat offers Undo, in case the tap was a
+  mistake.
+- **Ticked anywhere.** A repeating todo ticked by hand or on another device
+  repeats the next time MarkTodo sees the note. Lightweight mode repeats
+  todos completed through MarkTodo's status menu.
+- **Stopping.** Use **Complete and stop repeating**, or set Repeat to None.
+
+Rows and cards show a ↻ mark instead of the rule; hover it to read the rule.
+Without MarkTodo, `every @ week` is just words in the line.
 
 ### Steps
 
