@@ -237,6 +237,22 @@ export class MarkTodoSettingTab extends PluginSettingTab {
             });
           },
         },
+        {
+          name: "Repeating todos",
+          desc: "What completing a repeating todo (every @) does. Reuse sends the same todo back to Backlog with its next due date. Keep a copy leaves the completed one in Done and adds a new one.",
+          render: (setting) => {
+            setting.addDropdown((dropdown) =>
+              dropdown
+                .addOption("reuse", "Reuse the todo")
+                .addOption("copy", `Keep a copy in ${STATUS_LABELS.DONE}`)
+                .setValue(settings.repeatMode)
+                .onChange((value) => {
+                  settings.repeatMode = value === "copy" ? "copy" : "reuse";
+                  void this.plugin.saveSettings();
+                }),
+            );
+          },
+        },
       ],
     };
   }

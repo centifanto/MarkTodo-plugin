@@ -3,6 +3,7 @@
  */
 
 import { type Status } from "../core/types";
+import { type RepeatMode } from "../core/repeat";
 import { type FilterState } from "./filterLogic";
 import { DEFAULT_PROJECT_SORT, type ProjectSort } from "../ui/projectNav";
 import { defaultArrangements, type SmartViewType, type AgendaArrangement } from "../ui/smartViews";
@@ -75,6 +76,13 @@ export interface MarkTodoSettings {
   nextWeekDay: NextWeekDay;
   /** Keep status-section headers in sync inside project files. */
   maintainStatusHeaders: boolean;
+  /**
+   * What completing a repeating (`every @`) todo does: send the same todo back
+   * to Backlog with its next due date, or keep the completed one in Done and add
+   * a new one. Shared, not device-local: the app reads this key too, and a
+   * missing value means reuse (docs/specs/recurring-todos.md).
+   */
+  repeatMode: RepeatMode;
   /** Allow kanban drag on mobile (else falls back to a tap menu). */
   mobileDragEnabled: boolean;
   /** Auto-move completed todos to the bottom of flat notes. */
@@ -174,6 +182,7 @@ export const DEFAULT_SETTINGS: MarkTodoSettings = {
   defaultStatus: "BACKLOG",
   nextWeekDay: null,
   maintainStatusHeaders: true,
+  repeatMode: "reuse",
   mobileDragEnabled: true,
   autoMoveCompleted: false,
   excludedFolders: [],

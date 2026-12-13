@@ -25,3 +25,12 @@ export function setIdLookup(isKnown: (id: string) => boolean): void {
 export function newTodoId(alsoTaken?: ReadonlySet<string>): string {
   return generateUniqueId((id) => lookup(id) || (alsoTaken?.has(id) ?? false));
 }
+
+/**
+ * Does an indexed todo use this id? For checks that must not mint a new id
+ * themselves (a repeat's copy id). False in Lightweight mode, where the index
+ * never starts.
+ */
+export function isKnownId(id: string): boolean {
+  return lookup(id);
+}

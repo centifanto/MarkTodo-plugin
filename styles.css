@@ -2217,3 +2217,8 @@ body {
 .marktodo-search-step:hover {
   background: var(--background-modifier-hover);
 }
+
+/* Undo in the notice after a repeating todo is completed. */
+.marktodo-notice-undo {
+  margin-left: var(--size-4-2);
+}

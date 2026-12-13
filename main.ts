@@ -9,6 +9,7 @@ import {
 } from "./src/obsidian/settings";
 import { TodoIndex } from "./src/obsidian/index";
 import { Writer } from "./src/obsidian/writer";
+import { showRepeatNotice } from "./src/obsidian/repeatNotice";
 import { setIdLookup } from "./src/obsidian/ids";
 import { adoptSummary } from "./src/obsidian/adoptLogic";
 import { TodosView, TODOS_VIEW_TYPE } from "./src/obsidian/views/todosView";
@@ -96,7 +97,12 @@ export default class MarkTodoPlugin extends Plugin {
     // Writer before index: the index's heal rule calls the
     // writer on incremental re-indexes, so it must already exist.
     // The id check reads the index lazily: it exists by the time anything adopts.
-    this.writer = new Writer(this.app, () => this.settings, (id, path) => this.index.idKeptBefore(id, path));
+    this.writer = new Writer(
+      this.app,
+      () => this.settings,
+      (id, path) => this.index.idKeptBefore(id, path),
+      (info) => showRepeatNotice(this.writer, info),
+    );
     this.index = new TodoIndex(this, () => this.settings);
     // Every new id is checked against the ids the index knows (ids.ts).
     setIdLookup((id) => this.index.hasId(id));
@@ -428,6 +434,8 @@ export default class MarkTodoPlugin extends Plugin {
     const raw: unknown = await this.loadData();
     this.firstInstall = raw == null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS, raw);
+    // Anything but an explicit "copy" is the default (reuse), as the app reads it.
+    if (this.settings.repeatMode !== "copy") this.settings.repeatMode = "reuse";
     // Older data.json files store two folders instead of one MarkTodo folder;
     // the pair usually implies the root (`X/Projects` + `X/Archive`).
     const stored = (raw as Partial<MarkTodoSettings> | null)?.markTodoFolder;

@@ -16,11 +16,13 @@
 import { type App, Notice, TFile, normalizePath } from "obsidian";
 import { type Priority, type Status, type Todo, type TodoRecord, type TodoStep, statusOf } from "../core/types";
 import { setStatus as coreSetStatus, setPriority as coreSetPriority } from "../core/status";
-import { setDue as coreSetDue, syncDoneAt, localIsoStamp } from "../core/dates";
+import { setDue as coreSetDue, syncDoneAt, localIsoStamp, localIsoDate } from "../core/dates";
+import { recurrenceOf } from "../core/recurrence";
 import { setTitle as coreSetTitle } from "../core/title";
 import { serializeTodoLine } from "../core/serialize";
 import { parseTodoLine } from "../core/parse";
-import { newTodoId } from "./ids";
+import { isKnownId, newTodoId } from "./ids";
+import { type RepeatPlan, planRepeat, repeatLooksRight } from "./repeatLogic";
 import { itemEndOf, setNoteBlock, parentLineOf, rootTodoBlock, todoHierarchy, editStepBlock, moveStepBlock, completeStepsOf, newStepLines } from "../core/span";
 import { type MarkTodoSettings } from "./settings";
 import {
@@ -37,6 +39,16 @@ import { planAdopt } from "./adoptLogic";
 import { statusRefusal } from "./placement";
 import { fnv1a } from "./hash";
 
+/** A repeat the writer just made, with what it needs to undo it. */
+export interface RepeatInfo {
+  path: string;
+  /** The whole note before the write, and after it. */
+  before: string;
+  after: string;
+  /** The repeated todo's next due date. */
+  due: string;
+}
+
 /** Split into lines (EOL-agnostic) and remember the file's line ending. */
 function splitEol(data: string): { lines: string[]; eol: string } {
   return { lines: data.split(/\r?\n/), eol: data.includes("\r\n") ? "\r\n" : "\n" };
@@ -50,6 +62,8 @@ export class Writer {
     private getSettings: () => MarkTodoSettings,
     /** Does a note other than `path` keep this id? (`TodoIndex.idKeptBefore`) */
     private idKeptElsewhere: (id: string, path: string) => boolean = () => false,
+    /** Told after a completion repeated a todo (the plugin shows Undo). */
+    private onRepeat?: (info: RepeatInfo) => void,
   ) {}
 
   /** Did we write this exact (path, content)? Used by the heal rule's guard. */
@@ -91,6 +105,7 @@ export class Writer {
       }
     }
     let ok = false;
+    let repeated: RepeatInfo | null = null;
 
     await this.app.vault.process(file, (data) => {
       const { lines: originalLines, eol } = splitEol(data);
@@ -103,10 +118,11 @@ export class Writer {
 
       // Any action adopts the todo (stamps an id) if it doesn't have one.
       const withId: Todo = current.id ? current : { ...current, id: newTodoId(managedIds(data)) };
+      const now = new Date();
       // A status change keeps the `done @` stamp in step with the glyph.
       const updated =
         move !== null
-          ? syncDoneAt(transform(withId), localIsoStamp(new Date()))
+          ? syncDoneAt(transform(withId), localIsoStamp(now))
           : transform(withId);
       const newLine = serializeTodoLine(updated);
       // Completion and the status-section move share one atomic parent-block write.
@@ -126,9 +142,27 @@ export class Writer {
         move.toStatus === "DONE" &&
         deletesOnComplete(readNoteMeta(this.app.metadataCache.getFileCache(file)?.frontmatter));
 
-      const removedIds = cleanupDelete ? managedIds(lines.slice(idx, itemEndOf(lines, idx)).join("\n")) : new Set<string>();
+      // Repeat: completing an `every @` todo reuses it, or keeps it and adds a
+      // new one — in this same write. A cleanup note always reuses: deleting
+      // the line would end the series.
+      let repeat: RepeatPlan | null = null;
+      if (move?.toStatus === "DONE" && recurrenceOf(updated) !== null) {
+        const completed = lines.slice();
+        completed[idx] = newLine;
+        repeat = planRepeat(completed, idx, {
+          mode: cleanupDelete ? "reuse" : settings.repeatMode,
+          today: localIsoDate(now),
+          isTaken: isKnownId,
+          useSections,
+        });
+      }
+      const deleting = cleanupDelete && repeat === null;
+
+      const removedIds = deleting ? managedIds(lines.slice(idx, itemEndOf(lines, idx)).join("\n")) : new Set<string>();
       let result: string;
-      if (cleanupDelete) {
+      if (repeat) {
+        result = repeat.lines.join(eol);
+      } else if (deleting) {
         const work = lines.slice();
         work.splice(idx, itemEndOf(work, idx) - idx);
         result = work.join(eol);
@@ -151,19 +185,43 @@ export class Writer {
       }
       // A cleanup delete is the one case where the edited todo is MEANT to
       // disappear; every other write that loses it is a bug.
-      if (!cleanupDelete && !after.has(editedId)) {
+      if (!deleting && !after.has(editedId)) {
         new Notice("MarkTodo: write aborted (safety check). No changes made.");
         return data;
       }
-      if (cleanupDelete) {
+      if (repeat && !repeatLooksRight(splitEol(result).lines, editedId, repeat)) {
+        new Notice("MarkTodo: write aborted (safety check). No changes made.");
+        return data;
+      }
+      if (deleting) {
         new Notice("MarkTodo: completed and removed (this note's cleanup is set to delete).");
       }
 
       ok = true;
+      if (repeat) repeated = { path: file.path, before: data, after: result, due: repeat.due };
       this.remember(file.path, result);
       return result;
     });
 
+    if (repeated) this.onRepeat?.(repeated);
+    return ok;
+  }
+
+  /**
+   * Undo a repeat: put the note back exactly as it was before, but only while
+   * it is still exactly what the repeat wrote. Any edit since, by MarkTodo or
+   * by hand, refuses rather than lose it. True when undone.
+   */
+  async undoRepeat(info: RepeatInfo): Promise<boolean> {
+    const f = this.app.vault.getAbstractFileByPath(info.path);
+    if (!(f instanceof TFile)) return false;
+    let ok = false;
+    await this.app.vault.process(f, (data) => {
+      if (data !== info.after) return data;
+      ok = true;
+      this.remember(f.path, info.before);
+      return info.before;
+    });
     return ok;
   }
 
