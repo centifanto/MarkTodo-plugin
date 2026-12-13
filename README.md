@@ -263,7 +263,7 @@ size is a multiplier on your theme's sizes.
 
 ## Status
 
-Early beta (0.0.18), available in
+Early beta (0.1.0), available in
 [Community Plugins](https://community.obsidian.md/plugins/marktodo).
 
 ## Development
@@ -278,7 +278,7 @@ pnpm lint    # Obsidian's community-plugin review rules
 ```
 
 To release, bump the version in `manifest.json`, `package.json` and
-`versions.json`, then push a tag with the bare version (`0.0.18`). The Release
+`versions.json`, then push a tag with the bare version (`0.1.0`). The Release
 workflow builds, attests and publishes `main.js`, `manifest.json` and
 `styles.css`.
 
