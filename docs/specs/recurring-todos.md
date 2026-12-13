@@ -86,8 +86,8 @@ second write.
 | Route | Plugin, full mode | Plugin, Lightweight | Android app |
 |---|---|---|---|
 | Status menu, editor, checkbox click, board drag (all go through `Writer.applyEdit`) | yes | yes | n/a |
-| Box ticked by hand (`[x]` typed) in a **project** | yes, via the heal step (`applyHeal`) | no | n/a |
-| Box ticked by hand in a **plain note** | yes, via the new check on changed files | no | n/a |
+| Box ticked by hand (`[x]` typed) in a **project** | yes: the heal step moves it to Done, then the backstop repeats it | no | n/a |
+| Box ticked by hand in a **plain note** | yes, via the backstop on changed files | no | n/a |
 | Ticked in the app | caught by the startup check if the app didn't repeat it | no | yes, in the app's own write |
 
 Clicking a managed checkbox already opens the status menu in Lightweight mode
@@ -104,10 +104,14 @@ After a repeat runs, the line is never left in Done with a rule on it:
 So **a Done line that still has `every @` always means the repeat hasn't run
 yet**, whatever device or route completed it. Full mode checks for this:
 
-- **when a note changes:** only in the note that changed, and only when the
-  change isn't the plugin's own write (`wasSelfWrite`);
-- **once at startup**, during the index build that already reads every line,
-  and only after the layout is ready.
+- **when a note changes:** only in the note that changed, only when the
+  change isn't the plugin's own write (`wasSelfWrite`), and after any heal of
+  that change has been written. These repeats get the Undo notice
+  (`TodoIndex.maybeRepeat` → `Writer.repeatPending`);
+- **once at startup**, after the first full index build that has frontmatter
+  (the metadata cache's first `resolved`). It goes over the records the build
+  already made and writes only the notes that need it. A single notice gives
+  the count, with no Undo (`TodoIndex.repeatMissed`).
 
 Archived notes are skipped. A repeat never produces a Done line with a rule,
 so this check can never trigger itself.

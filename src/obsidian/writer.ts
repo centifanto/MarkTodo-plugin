@@ -22,7 +22,7 @@ import { setTitle as coreSetTitle } from "../core/title";
 import { serializeTodoLine } from "../core/serialize";
 import { parseTodoLine } from "../core/parse";
 import { isKnownId, newTodoId } from "./ids";
-import { type RepeatPlan, planRepeat, repeatLooksRight } from "./repeatLogic";
+import { type RepeatPlan, planPendingRepeats, planRepeat, repeatLooksRight } from "./repeatLogic";
 import { itemEndOf, setNoteBlock, parentLineOf, rootTodoBlock, todoHierarchy, editStepBlock, moveStepBlock, completeStepsOf, newStepLines } from "../core/span";
 import { type MarkTodoSettings } from "./settings";
 import {
@@ -205,6 +205,47 @@ export class Writer {
 
     if (repeated) this.onRepeat?.(repeated);
     return ok;
+  }
+
+  /**
+   * The backstop: repeat every todo in `file` that is Done but still has its
+   * rule, i.e. one completed somewhere MarkTodo didn't see (a box ticked by
+   * hand, an older app, another device). Managed todos only, and never in an
+   * archived note. One atomic write, under the same "no todo vanishes" check as
+   * every other. Returns how many repeated; `notify` offers Undo for them.
+   */
+  async repeatPending(file: TFile, notify: boolean): Promise<number> {
+    const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+    const meta = readNoteMeta(fm);
+    if (meta.archived) return 0;
+    const settings = this.getSettings();
+    let count = 0;
+    let repeated: RepeatInfo | null = null;
+    await this.app.vault.process(file, (data) => {
+      const { lines, eol } = splitEol(data);
+      const plan = planPendingRepeats(lines, {
+        // A cleanup note always reuses, as in `applyEdit`.
+        mode: deletesOnComplete(meta) ? "reuse" : settings.repeatMode,
+        today: localIsoDate(new Date()),
+        isTaken: isKnownId,
+        useSections: settings.maintainStatusHeaders && isProjectFrontmatter(fm),
+      });
+      if (plan.count === 0 || plan.due === null) return data;
+      const result = plan.lines.join(eol);
+      const after = managedIds(result);
+      for (const id of managedIds(data)) {
+        if (!after.has(id)) {
+          new Notice("MarkTodo: repeating todos not updated (safety check). No changes made.");
+          return data;
+        }
+      }
+      count = plan.count;
+      repeated = { path: file.path, before: data, after: result, due: plan.due };
+      this.remember(file.path, result);
+      return result;
+    });
+    if (notify && repeated) this.onRepeat?.(repeated);
+    return count;
   }
 
   /**

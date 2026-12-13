@@ -4,7 +4,8 @@
  * `Vault.process`, in the same write that completed the todo.
  */
 import { parseTodoLine } from "../core/parse";
-import { statusOf } from "../core/types";
+import { type TodoRecord, statusOf } from "../core/types";
+import { recurrenceOf } from "../core/recurrence";
 import { type RepeatMode, repeatTodo } from "../core/repeat";
 import { placeTodoInProject } from "./writeLogic";
 
@@ -72,4 +73,61 @@ export function repeatLooksRight(lines: readonly string[], editedId: string, pla
   }
   if (edited !== 1) return false;
   return plan.newId === null ? editedOpen : !editedOpen && fresh === 1 && freshOpen;
+}
+
+/**
+ * The backstop's cheap test, over a note's records: a managed, top-level,
+ * Done todo that still has a valid rule. MarkTodo's own repeats never leave
+ * one (reuse reopens it; copy strips the rule from the Done copy), so one
+ * means the box was ticked somewhere MarkTodo didn't see: by hand, by an older
+ * app, or on another device. Unmanaged todos are left alone: the backstop
+ * never adopts on its own (two devices would mint two ids).
+ */
+export function hasPendingRepeat(records: readonly TodoRecord[]): boolean {
+  return records.some(
+    (r) =>
+      r.id !== null &&
+      r.parentLine === null &&
+      !r.archived &&
+      statusOf(r) === "DONE" &&
+      r.displayText.indexOf("@") !== -1 &&
+      recurrenceOf(r) !== null,
+  );
+}
+
+export interface PendingRepeatResult {
+  lines: string[];
+  /** How many todos were repeated. */
+  count: number;
+  /** The last repeated todo's new due date (for the notice); null when none. */
+  due: string | null;
+}
+
+/**
+ * Repeat every pending todo in a note's lines, one at a time on the current
+ * lines (a copy shifts the ones below). Each repeat must pass
+ * `repeatLooksRight`, or that todo is skipped and the note left as it was for it.
+ */
+export function planPendingRepeats(lines: readonly string[], opts: RepeatPlanOptions): PendingRepeatResult {
+  let out = [...lines];
+  let count = 0;
+  let due: string | null = null;
+  const skipped = new Set<string>();
+  for (let guard = 0; guard <= lines.length; guard++) {
+    const idx = out.findIndex((line) => {
+      const t = parseTodoLine(line);
+      return t !== null && t.id !== null && !skipped.has(t.id) && statusOf(t) === "DONE" && recurrenceOf(t) !== null;
+    });
+    if (idx === -1) break;
+    const id = parseTodoLine(out[idx])!.id!;
+    const plan = planRepeat(out, idx, opts);
+    if (plan === null || !repeatLooksRight(plan.lines, id, plan)) {
+      skipped.add(id); // a step, or a repeat that didn't check out: leave it
+      continue;
+    }
+    out = plan.lines;
+    count++;
+    due = plan.due;
+  }
+  return { lines: out, count, due };
 }

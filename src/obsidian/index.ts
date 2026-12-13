@@ -20,6 +20,7 @@ import { isProjectFrontmatter } from "./projects";
 import { readNoteMeta } from "../core/noteMeta";
 import { INDEX_FORMAT_KEY, indexFileTodos, patchRecordsForRename } from "./indexLogic";
 import { planSafeHeal } from "./writeLogic";
+import { hasPendingRepeat } from "./repeatLogic";
 import { fnv1a } from "./hash";
 import type MarkTodoPlugin from "../../main";
 
@@ -42,6 +43,8 @@ export class TodoIndex {
   private readGeneration = new Map<string, number>();
   private notify: () => void;
   private resolvedOnce = false;
+  /** The startup repeat backstop has run (`repeatMissed`). */
+  private repeatedAtStartup = false;
   /**
    * Files whose metadata cache was not there yet when we looked.
    *
@@ -91,7 +94,7 @@ export class TodoIndex {
       metadataCache.on("resolved", () => {
         if (!this.resolvedOnce) {
           this.resolvedOnce = true;
-          void this.rebuildAll();
+          void this.rebuildAll().then(() => this.repeatMissed());
         } else {
           void this.indexAwaitingCache();
         }
@@ -236,7 +239,8 @@ export class TodoIndex {
     if (!silent) {
       this.rebuildById();
       this.notify();
-      if (isProject && prior) this.maybeHeal(file, hash, prior, priorFormat, records, format);
+      const healed = isProject && prior ? this.maybeHeal(file, hash, prior, priorFormat, records, format) : Promise.resolve();
+      this.maybeRepeat(file, hash, records, healed);
     }
   }
 
@@ -254,9 +258,9 @@ export class TodoIndex {
     priorFormat: string | undefined,
     next: TodoRecord[],
     format: string,
-  ): void {
+  ): Promise<void> {
     const { writer } = this.plugin;
-    if (!writer || writer.wasSelfWrite(file.path, hash)) return;
+    if (!writer || writer.wasSelfWrite(file.path, hash)) return Promise.resolve();
     const { ops, heldBack } = planSafeHeal(prior, next, priorFormat, format);
     if (heldBack > 0) {
       new Notice(
@@ -265,7 +269,41 @@ export class TodoIndex {
         10000,
       );
     }
-    if (ops.length > 0) void writer.applyHeal(file, ops);
+    return ops.length > 0 ? writer.applyHeal(file, ops) : Promise.resolve();
+  }
+
+  /**
+   * The repeat backstop, after an INCREMENTAL re-index: a repeating todo that
+   * was completed outside MarkTodo (a box ticked by hand, the app, a sync) is
+   * repeated now, with Undo. After the heal, so a hand-ticked box in a project
+   * has moved to Done before it repeats back out of it. Skipped for our own
+   * writes; a repeat never leaves a Done line with a rule, so it can't loop.
+   */
+  private maybeRepeat(file: TFile, hash: string, records: readonly TodoRecord[], healed: Promise<void>): void {
+    const { writer } = this.plugin;
+    if (!writer || writer.wasSelfWrite(file.path, hash) || !hasPendingRepeat(records)) return;
+    void healed.then(() => writer.repeatPending(file, true));
+  }
+
+  /**
+   * The repeat backstop at startup, once the first full build has frontmatter:
+   * repeat what was completed while Obsidian was closed (the app, another
+   * device). One pass over the index's records; only notes that need it are
+   * written. Runs once per session.
+   */
+  private async repeatMissed(): Promise<void> {
+    const { writer } = this.plugin;
+    if (!writer || this.repeatedAtStartup) return;
+    this.repeatedAtStartup = true;
+    let total = 0;
+    for (const [path, records] of this.todosByFile) {
+      if (!hasPendingRepeat(records)) continue;
+      const file = this.app.vault.getAbstractFileByPath(path);
+      if (file instanceof TFile) total += await writer.repeatPending(file, false);
+    }
+    if (total > 0) {
+      new Notice(`MarkTodo: repeated ${total} todo${total === 1 ? "" : "s"} completed while Obsidian was closed.`);
+    }
   }
 
   private dropAndMaybeNotify(path: string, silent: boolean): void {
